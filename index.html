@@ -1,0 +1,760 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ansh Jain_Terminal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: a single-look market-data terminal. Command line + function keys drive one workspace;
+   the profile panel stays docked on the left (stacks on top on phones). Deliberately dark in every theme. */
+:root{
+  --bg:#000; --panel:#070707; --bar:#111; --line:#2A2A2A; --row:#161616;
+  --amber:#FFA028; --text:#E8E8E8; --dim:#A0A0A0; --faint:#6E6E6E;
+  --head:#0B2A5B; --up:#2BD47D; --down:#FF5C5C; --link:#6FB3FF;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --cond:"Barlow Condensed","Arial Narrow",sans-serif;
+  --gx:max(16px, env(safe-area-inset-left, 0px)); --gxr:max(16px, env(safe-area-inset-right, 0px));
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden;padding-left:var(--gx);padding-right:var(--gxr)}
+a{color:var(--link)}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+::selection{background:var(--amber);color:#000}
+.num{font-variant-numeric:tabular-nums}
+.am{color:var(--amber)} .dim{color:var(--dim)} .up{color:var(--up)} .dn{color:var(--down)}
+
+.app{height:100%;display:grid;grid-template-rows:32px 48px auto minmax(0,1fr) 28px;gap:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bar);border-bottom:1px solid var(--line);padding:0 10px;white-space:nowrap;overflow:hidden}
+.top .l,.top .r{display:flex;gap:16px;align-items:center}
+.badge{background:var(--amber);color:#000;font-weight:600;padding:1px 8px}
+.live::before{content:"●";color:var(--up);margin-right:6px;animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+
+.cmdbar{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:0 10px;position:relative}
+.prompt{color:var(--amber);font-weight:600}
+.cmdwrap{flex:1;position:relative;min-width:0}
+#cmd{width:100%;height:32px;background:#0A0A0A;border:1px solid var(--amber);color:var(--amber);font-family:var(--mono);font-size:15px;padding:0 10px;text-transform:uppercase;caret-color:var(--amber);outline:none}
+#cmd::placeholder{color:var(--faint);text-transform:none}
+#cmd:focus{box-shadow:0 0 0 1px var(--amber)}
+.go{height:32px;padding:0 14px;background:var(--up);color:#000;border:0;font-weight:600}
+.go:hover{filter:brightness(1.1)}
+.ac{position:absolute;left:0;right:0;top:36px;background:#0A0A0A;border:1px solid var(--amber);z-index:40;max-height:300px;overflow:auto}
+.ac button{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;width:100%;text-align:left;background:none;border:0;padding:7px 10px;color:var(--text)}
+.ac button b{color:var(--amber);font-weight:500}
+.ac button span{color:var(--dim)}
+.ac button.sel,.ac button:hover{background:var(--amber);color:#000}
+.ac button.sel b,.ac button.sel span,.ac button:hover b,.ac button:hover span{color:#000}
+
+.keys{display:flex;gap:4px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.keys::-webkit-scrollbar{display:none}
+.k{flex:none;height:28px;padding:0 10px;background:#2A2A2A;color:var(--text);border:0;font-size:12px;white-space:nowrap;box-shadow:inset 0 -2px 0 #000;transition:transform .08s}
+.k:hover{background:#3A3A3A}
+.k:active{transform:translateY(1px);box-shadow:none}
+.k.on{background:var(--amber);color:#000;font-weight:600}
+.k.play{background:var(--up);color:#000;font-weight:600}
+.k i{font-style:normal;opacity:.65;margin-right:6px}
+.keys .hint{margin-left:auto;color:var(--faint);font-size:12px;white-space:nowrap;padding-left:12px}
+
+.main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:4px;padding:4px 0;min-height:0}
+.panel{border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
+.ph{height:26px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px;background:var(--head);white-space:nowrap;overflow:hidden}
+.ph .n{color:var(--amber);margin-right:6px}
+.ph .r{color:var(--dim);font-size:12px}
+.pb{padding:12px;overflow:auto;min-height:0;flex:1}
+
+/* DES */
+.photo{position:relative;height:230px;overflow:hidden;border:1px solid var(--line);cursor:crosshair}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;filter:grayscale(1) contrast(1.15) brightness(.9);transition:filter .5s}
+.photo .tint{position:absolute;inset:0;background:var(--amber);mix-blend-mode:multiply;opacity:.55;transition:opacity .5s}
+.photo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px);pointer-events:none;transition:opacity .5s}
+.photo:hover img,.photo.color img{filter:none}
+.photo:hover .tint,.photo:hover .scan,.photo.color .tint,.photo.color .scan{opacity:0}
+.photo .tag{position:absolute;left:8px;bottom:6px;background:#000;color:var(--amber);padding:2px 6px;font-size:11px}
+.nm{font-family:var(--cond);font-size:38px;font-weight:700;line-height:1;color:#fff;margin:12px 0 10px;letter-spacing:.01em}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;font-size:12.5px}
+.kv dt{color:var(--dim)} .kv dd{margin:0}
+.rating{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:8px 10px;border:1px solid var(--up)}
+.rating b{color:var(--up);font-weight:600;animation:flashin 1.2s 1.6s both}
+@keyframes flashin{0%,40%,80%{background:var(--up);color:#000}20%,60%,100%{background:transparent;color:var(--up)}}
+.des-actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.mini{background:#1E1E1E;border:1px solid var(--line);color:var(--text);padding:6px 10px;font-size:12px}
+.mini:hover{border-color:var(--amber);color:var(--amber)}
+
+/* workspace */
+.ws{min-height:0;min-width:0;display:flex;flex-direction:column}
+.scr{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;animation:scrin .25s ease-out}
+@keyframes scrin{from{opacity:.2;transform:translateY(6px)}}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:4px;flex:1;min-height:0}
+
+table{border-collapse:collapse;width:100%}
+.tbl th{position:sticky;top:0;background:var(--panel);text-align:left;color:var(--amber);font-weight:400;font-size:11.5px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th button{background:none;border:0;color:inherit;padding:0}
+.tbl th button:hover{text-decoration:underline}
+.tbl td{padding:8px;border-bottom:1px solid #151515;vertical-align:top}
+.tbl tbody tr{cursor:pointer;transition:background .15s}
+.tbl tbody tr:hover,.tbl tbody tr:focus{background:var(--row);outline:none;box-shadow:inset 3px 0 0 var(--amber)}
+.tbl td.t{color:var(--amber);white-space:nowrap}
+.tbl td.m{text-align:right;color:var(--up);white-space:nowrap}
+.scroll{overflow:auto;min-height:0}
+
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 54px;gap:10px;align-items:center}
+.bar i{display:block;height:14px;background:var(--amber);transform-origin:left;width:var(--w)}
+.bar.grow i{animation:grow 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.bar span:last-child{text-align:right}
+
+.wire{display:flex;flex-direction:column}
+.wire button{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;text-align:left;background:none;border:0;border-bottom:1px solid #151515;padding:9px 0;color:var(--text)}
+.wire button:hover{color:var(--amber)}
+.wire .d{color:var(--dim)}
+.wire .story{grid-column:2;color:var(--dim);font-size:12.5px;padding-top:4px}
+
+/* deals */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fbtn{background:#1E1E1E;border:1px solid var(--line);color:var(--text);padding:6px 12px;font-size:12px}
+.fbtn[aria-pressed="true"]{background:var(--amber);color:#000;border-color:var(--amber)}
+.tombs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.tomb{perspective:900px;height:220px;background:none;border:0;padding:0;text-align:left;transition:opacity .3s,filter .3s}
+.tomb.dim{opacity:.18;filter:grayscale(1)}
+.tomb .in{position:relative;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.tomb.flip .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line);background:#0B0B0B;padding:14px;display:flex;flex-direction:column;gap:6px}
+.face.back{transform:rotateY(180deg);background:#0F1622;border-color:var(--head)}
+.face .big{font-family:var(--cond);font-size:46px;font-weight:700;line-height:1;color:#fff}
+.face h4{margin:0;font-size:13px;font-weight:600;color:var(--amber)}
+.face p{margin:0;color:var(--dim);font-size:12px}
+.face .ft{margin-top:auto;display:flex;justify-content:space-between;color:var(--faint);font-size:11px;border-top:1px solid var(--line);padding-top:6px}
+.tags{display:flex;gap:4px;margin-top:auto}
+.tags b{font-weight:500;font-size:11px;border:1px solid var(--amber);color:var(--amber);padding:1px 6px}
+
+/* memo */
+.memo{max-width:860px;margin:0 auto;font-size:14px;line-height:1.7;position:relative}
+.memo .mh{display:grid;grid-template-columns:70px minmax(0,1fr);gap:2px 12px;border-bottom:1px solid var(--amber);padding-bottom:10px;margin-bottom:12px;color:var(--dim)}
+.memo .mh b{color:var(--text);font-weight:400}
+.memo h3{color:var(--amber);font-size:13px;font-weight:600;letter-spacing:.08em;margin:18px 0 6px}
+.memo ol{margin:0;padding-left:22px}
+.memo li{margin-bottom:6px}
+.memo .reco{display:inline-block;background:var(--up);color:#000;padding:2px 10px;font-weight:600}
+.memo .risk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 18px;border-top:1px solid var(--line);padding:8px 0}
+.memo .risk span:first-child{color:var(--down)}
+.caret{display:inline-block;width:8px;height:15px;background:var(--amber);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+.stamp{position:absolute;right:10px;top:6px;border:3px solid var(--down);color:var(--down);padding:6px 12px;font-weight:600;letter-spacing:.14em;text-align:center;transform:rotate(-10deg);line-height:1.2;pointer-events:none}
+.stamp b{display:block;font-size:20px}
+.stamp.land{animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{from{transform:rotate(-22deg) scale(2.6);opacity:0}}
+
+/* models */
+.model{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:4px;flex:1;min-height:0}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 30px 86px 30px;gap:4px;align-items:center;margin-bottom:10px}
+.fld label{color:var(--dim);font-size:12.5px}
+.fld input{height:30px;background:#000;border:1px solid var(--amber);color:var(--amber);font-family:var(--mono);font-size:14px;text-align:right;padding:0 8px;width:100%}
+.fld button{height:30px;background:#1E1E1E;border:1px solid var(--line);color:var(--text)}
+.fld button:hover{border-color:var(--amber);color:var(--amber)}
+.outs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.outs div span{display:block;color:var(--dim);font-size:11px;letter-spacing:.08em}
+.outs b{display:inline-block;font-family:var(--cond);font-size:40px;font-weight:700;color:#fff;line-height:1.1;padding:0 4px;margin-left:-4px}
+.flash-up{animation:fu .7s}
+.flash-dn{animation:fd .7s}
+@keyframes fu{0%{background:var(--up);color:#000}}
+@keyframes fd{0%{background:var(--down);color:#000}}
+.note{color:var(--faint);font-size:12px;margin-top:10px}
+svg.ch{width:100%;height:auto;display:block}
+svg.ch text{fill:var(--dim);font-family:var(--mono);font-size:11px}
+svg.ch .lbl{fill:var(--text);font-size:12px}
+svg.ch .gl{stroke:#1D1D1D;stroke-width:1}
+svg.ch .ax{stroke:var(--line);stroke-width:1}
+svg.ch .b1{fill:var(--amber)} svg.ch .b2{fill:#7A4C10} svg.ch .bu{fill:var(--up)} svg.ch .bd{fill:var(--down)} svg.ch .bt{fill:var(--text)}
+svg.ch .mk{stroke:#fff;stroke-width:2;stroke-dasharray:4 3}
+svg.ch rect{transition:all .35s ease}
+
+/* game */
+.stops{display:grid;grid-template-columns:repeat(6,minmax(90px,1fr));position:relative;min-width:560px;margin:6px 0 14px}
+.stops::before{content:"";position:absolute;left:8.33%;right:8.33%;top:15px;height:1px;background:var(--line)}
+.rail{position:absolute;left:8.33%;top:14px;height:3px;background:var(--amber);transition:width .5s}
+.stop{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--dim);position:relative;z-index:1}
+.stop .nd{width:30px;height:30px;border:1px solid var(--line);background:#000;display:grid;place-items:center;transform:rotate(45deg)}
+.stop .nd span{transform:rotate(-45deg)}
+.stop.done .nd{border-color:var(--up);color:var(--up)}
+.stop.now .nd{background:var(--amber);border-color:var(--amber);color:#000}
+.stop.now{color:var(--amber)}
+.gq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+.opt{display:flex;gap:10px;width:100%;text-align:left;background:#0B0B0B;border:1px solid var(--line);color:var(--text);padding:10px 12px;margin-bottom:6px}
+.opt:hover:not([disabled]){border-color:var(--amber)}
+.opt b{color:var(--amber);font-weight:500}
+.opt.right{border-color:var(--up);color:var(--up)}
+.opt.wrong{border-color:var(--down);color:var(--down)}
+.opt[disabled]{cursor:default}
+.meter{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:12px}
+.meter .m{width:160px;height:8px;background:#1A1A1A;position:relative;overflow:hidden}
+.meter .m i{position:absolute;inset:0;background:var(--up);transform-origin:left;transition:transform .5s}
+.gctl{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ev li{margin-bottom:8px}
+.ev li b{color:var(--amber);font-weight:500}
+.glist li{padding:7px 0;border-bottom:1px solid #151515}
+
+/* career */
+.read{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;border:1px solid var(--line);padding:10px;margin-top:8px;min-height:84px}
+.read b{color:var(--amber);font-weight:500}
+.ms{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+
+/* contact */
+.msg{max-width:720px;border:1px solid var(--line)}
+.msg .row{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #151515;font-size:14px}
+.msg .row span:first-child{color:var(--dim)}
+.msg .v{word-break:break-word;user-select:all}
+.big-cta{font-family:var(--cond);font-size:clamp(34px,5vw,64px);font-weight:700;line-height:1;color:#fff;margin:0 0 14px}
+
+/* help */
+.help td{padding:7px 8px;border-bottom:1px solid #151515}
+.help td:first-child{color:var(--amber);white-space:nowrap}
+.help td:nth-child(2){color:var(--dim);white-space:nowrap}
+
+/* drawer + toast + boot */
+.drawer{position:fixed;top:0;bottom:0;right:0;width:min(460px,100%);background:#050505;border-left:1px solid var(--amber);z-index:60;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px);transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{transform:none}
+.drawer .pb h3{font-family:var(--cond);font-size:32px;color:#fff;margin:4px 0 10px;line-height:1.05}
+.drawer .big{font-family:var(--cond);font-size:64px;font-weight:700;color:var(--up);line-height:1}
+.toast{position:fixed;left:50%;bottom:calc(40px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--amber);color:#000;padding:8px 14px;font-weight:600;z-index:80;max-width:calc(100% - 32px)}
+.boot{position:fixed;inset:0;background:#000;z-index:100;padding:max(24px,env(safe-area-inset-top,0px)) var(--gxr) 24px var(--gx);color:var(--amber);font-size:14px;cursor:pointer}
+.boot p{margin:0 0 4px}
+.boot .ok{color:var(--up)}
+
+.ticker{display:flex;align-items:center;background:var(--bar);border-top:1px solid var(--line);overflow:hidden;font-size:12px;white-space:nowrap}
+.ticker .tr{display:flex;gap:28px;padding-left:28px;animation:mq 40s linear infinite;width:max-content}
+.ticker:hover .tr{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+@media (max-width:900px){
+  body{overflow:auto;height:auto}
+  html{height:auto}
+  .app{height:auto;grid-template-rows:auto}
+  .top .hide-s{display:none}
+  .main{grid-template-columns:1fr}
+  .photo{height:180px}
+  .grid2,.model,.gq{grid-template-columns:1fr;grid-template-rows:auto}
+  .scr{min-height:auto}
+  .keys .hint{display:none}
+  #cmd{font-size:16px}
+  .k{height:40px}
+  .ticker{height:28px}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="boot" id="boot" hidden aria-hidden="true"></div>
+
+<div class="app">
+  <header class="top">
+    <div class="l"><span class="badge">AJ TERMINAL</span><span class="am">ANSH JAIN &lt;EQUITY&gt;</span><span class="dim hide-s">Valuation · PE · VC · IB</span></div>
+    <div class="r"><span class="live">LIVE</span><span class="dim hide-s">GURUGRAM</span><span class="num" id="clock">21 NOV 2026 14:32:00 IST</span></div>
+  </header>
+
+  <form class="cmdbar" id="cmdform" autocomplete="off">
+    <span class="prompt">&gt;</span>
+    <div class="cmdwrap">
+      <label for="cmd" class="dim" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Command</label>
+      <input id="cmd" placeholder="Type a command: PORT, DCF, DEAL, HELP… then Enter" spellcheck="false" aria-autocomplete="list" aria-controls="ac">
+      <div class="ac" id="ac" role="listbox" hidden></div>
+    </div>
+    <button class="go" type="submit">&lt;GO&gt;</button>
+  </form>
+
+  <nav class="keys" id="keys" aria-label="Screens">
+    <button class="k" data-go="home"><i>F1</i>DES</button>
+    <button class="k" data-go="port"><i>F2</i>PORT</button>
+    <button class="k" data-go="deals"><i>F3</i>DEALS</button>
+    <button class="k" data-go="memo"><i>F4</i>MEMO</button>
+    <button class="k" data-go="dcf"><i>F5</i>DCF</button>
+    <button class="k" data-go="lbo"><i>F6</i>LBO</button>
+    <button class="k" data-go="vc"><i>F7</i>VC</button>
+    <button class="k play" data-go="deal"><i>F8</i>DEAL ▶</button>
+    <button class="k" data-go="news"><i>F9</i>NEWS</button>
+    <button class="k" data-go="career"><i>F10</i>CAREER</button>
+    <button class="k" data-go="contact"><i>F11</i>CONTACT</button>
+    <button class="k" data-go="help"><i>?</i>HELP</button>
+    <span class="hint">Start typing anywhere · Esc = home · F2 = skip to the work</span>
+  </nav>
+
+  <div class="main">
+    <aside class="panel" id="des">
+      <div class="ph"><span><span class="n">1)</span>DES · Description</span><span class="r">AJ &lt;EQUITY&gt;</span></div>
+      <div class="pb">
+        <div class="photo" id="photo" title="Hover or tap for full colour"><img src="ansh.jpg" alt="Ansh Jain in a navy suit"><div class="tint"></div><div class="scan"></div><span class="tag">HOVER → FULL COLOUR</span></div>
+        <div class="nm">ANSH JAIN</div>
+        <dl class="kv">
+          <dt>Sector</dt><dd>Valuation · Deal Advisory</dd>
+          <dt>Last role</dt><dd>Senior Analyst, KPMG India, CF Deal Advisory</dd>
+          <dt>Coverage</dt><dd>India · UK · US · Middle East</dd>
+          <dt>Now</dt><dd>Masters’ Union, Postgraduate Program in Technology and Business Management</dd>
+          <dt>Seeking</dt><dd class="am">Private equity · Venture capital · Investment banking</dd>
+        </dl>
+        <div class="rating"><span class="dim">ANALYST RATING</span><b>BUY · INTERVIEW</b></div>
+        <div class="des-actions"><button class="mini" data-go="port">Holdings →</button><button class="mini" data-go="memo">IC memo →</button><button class="mini" data-go="contact">Contact →</button></div>
+      </div>
+    </aside>
+
+    <section class="ws" id="ws">
+
+      <div class="scr" id="s-home">
+        <div class="grid2">
+          <div class="panel"><div class="ph"><span><span class="n">2)</span>PORT · Top holdings</span><span class="r">click a row</span></div><div class="pb scroll" style="padding:0"><table class="tbl"><thead><tr><th>TICKER</th><th>POSITION</th><th style="text-align:right">KEY METRIC</th></tr></thead><tbody id="home-port"></tbody></table></div></div>
+          <div class="panel"><div class="ph"><span><span class="n">4)</span>N · News wire</span><span class="r">click to read</span></div><div class="pb"><div class="wire" id="home-news"></div></div></div>
+          <div class="panel"><div class="ph"><span><span class="n">3)</span>GP · Track record</span><span class="r">KPMG 2023–25</span></div><div class="pb"><div class="bars" id="home-bars"></div></div></div>
+          <div class="panel"><div class="ph"><span><span class="n">5)</span>DEAL · Run the deal</span><span class="r up">F8 TO PLAY</span></div><div class="pb">
+            <p style="margin:0 0 10px">Take a deal from sourcing to close. Six stops, one question each, and the matching work from my record at every stop.</p>
+            <p class="dim" style="margin:0 0 14px">SOURCE → SCREEN → DILIGENCE → VALUE → IC → MONITOR</p>
+            <button class="k play" data-go="deal" style="height:36px;padding:0 16px">▶ START THE DEAL</button>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="scr" id="s-port" hidden>
+        <div class="panel" style="flex:1"><div class="ph"><span><span class="n">2)</span>PORT · Holdings (all work)</span><span class="r">sort by any column · click a row for detail</span></div>
+          <div class="pb scroll" style="padding:0"><table class="tbl"><thead><tr><th><button data-sort="t">TICKER</button></th><th><button data-sort="title">POSITION</button></th><th><button data-sort="bucket">BUCKET</button></th><th><button data-sort="when">PERIOD</button></th><th style="text-align:right"><button data-sort="metric">KEY METRIC</button></th></tr></thead><tbody id="port-body"></tbody></table></div></div>
+      </div>
+
+      <div class="scr" id="s-deals" hidden>
+        <div class="panel" style="flex:1"><div class="ph"><span><span class="n">3)</span>DEALS · Engagement tombstones</span><span class="r">client names withheld</span></div>
+          <div class="pb">
+            <div class="filters" role="group" aria-label="Filter by seat"><button class="fbtn" data-f="all" aria-pressed="true">ALL</button><button class="fbtn" data-f="PE" aria-pressed="false">&lt;PE&gt;</button><button class="fbtn" data-f="VC" aria-pressed="false">&lt;VC&gt;</button><button class="fbtn" data-f="IB" aria-pressed="false">&lt;IB&gt;</button><span class="dim" style="align-self:center;font-size:12px">Click a card to flip it</span></div>
+            <div class="tombs" id="tombs"></div>
+          </div></div>
+      </div>
+
+      <div class="scr" id="s-memo" hidden>
+        <div class="panel" style="flex:1"><div class="ph"><span><span class="n">4)</span>MEMO · Investment committee</span><span class="r"><button class="mini" id="memo-skip" style="padding:1px 8px">Show all</button></span></div>
+          <div class="pb"><div class="memo" id="memodoc">
+            <div class="mh"><span>TO</span><b>Hiring team · PE · VC · IB</b><span>FROM</span><b>Ansh Jain</b><span>RE</span><b>Proposed hire</b><span>DATE</span><b>Nov 2026</b></div>
+            <p data-t>RECOMMENDATION: <span class="reco">PROCEED TO INTERVIEW</span></p>
+            <h3 data-t>1 · INVESTMENT THESIS</h3>
+            <ol>
+              <li data-t>Valuation sits at the centre of every deal team. I have done it more than 100 times, across four regions.</li>
+              <li data-t>Fund-side view: portfolio valuations for 10+ PE/VC funds and the PE holdings of the world’s 6th-largest sovereign wealth fund.</li>
+              <li data-t>Investing seat: core member of the ₹5 Cr MU Investment Fund.</li>
+            </ol>
+            <h3 data-t>2 · KEY MERITS</h3>
+            <ol>
+              <li data-t>Speed with accuracy: Valuation New Debut Award within 3 months; promoted to Senior Analyst in April 2025.</li>
+              <li data-t>Rigour: valuer assumptions stress-tested on 60+ audit valuations.</li>
+              <li data-t>Client-ready: 4 mandates won through RFPs and pitch decks; reports written for investor and auditor sign-off.</li>
+            </ol>
+            <h3 data-t>3 · RISKS AND MITIGANTS</h3>
+            <div class="risk" data-t><span>Valuation-side, not principal-side, experience.</span><span>PPAs and fund valuations sit inside transactions and fund reporting; the MU Investment Fund adds investing reps.</span></div>
+            <div class="risk" data-t><span>No sell-side execution yet.</span><span>Pitch decks and RFP responses that won 4 mandates.</span></div>
+            <div class="risk" data-t><span>LBO modelling breadth.</span><span>350-hour financial modelling programme; daily DCF and comparables work at KPMG.</span></div>
+            <div class="stamp" id="stamp" hidden><b>APPROVED</b>FOR INTERVIEW</div>
+          </div></div></div>
+      </div>
+
+      <div class="scr" id="s-dcf" hidden>
+        <div class="model">
+          <div class="panel"><div class="ph"><span><span class="n">5)</span>DCF · Inputs</span><span class="r">↑↓ to nudge</span></div><div class="pb">
+            <p class="dim" style="margin:0 0 12px;font-size:12px">Example company. Base FCF ₹100 Cr, EBITDA ₹150 Cr.</p>
+            <div class="fld"><label for="dg">FCF growth %</label><button type="button" data-step="dg:-1" aria-label="Decrease growth">−</button><input id="dg" value="10" inputmode="decimal" data-min="0" data-max="25" data-step="1"><button type="button" data-step="dg:1" aria-label="Increase growth">+</button></div>
+            <div class="fld"><label for="dw">WACC %</label><button type="button" data-step="dw:-1" aria-label="Decrease WACC">−</button><input id="dw" value="12" inputmode="decimal" data-min="8" data-max="16" data-step="0.5"><button type="button" data-step="dw:1" aria-label="Increase WACC">+</button></div>
+            <div class="fld"><label for="dt">Terminal growth %</label><button type="button" data-step="dt:-1" aria-label="Decrease terminal growth">−</button><input id="dt" value="4" inputmode="decimal" data-min="1" data-max="6" data-step="0.5"><button type="button" data-step="dt:1" aria-label="Increase terminal growth">+</button></div>
+            <div class="outs"><div><span>ENTERPRISE VALUE ₹ CR</span><b class="num" id="d-ev">–</b></div><div><span>EV / EBITDA</span><b class="num" id="d-mx">–</b></div></div>
+          </div></div>
+          <div class="panel"><div class="ph"><span>Football field · ₹ Cr</span><span class="r">dashed line = your DCF</span></div><div class="pb"><svg class="ch" id="ff" viewBox="0 0 640 260" role="img" aria-label="Valuation range by method"></svg><p class="note">Illustrative inputs. Comps 9–12x and precedents 11–14x applied to ₹150 Cr EBITDA. DCF bar spans WACC ±1%.</p></div></div>
+        </div>
+      </div>
+
+      <div class="scr" id="s-lbo" hidden>
+        <div class="model">
+          <div class="panel"><div class="ph"><span><span class="n">6)</span>LBO · Inputs</span><span class="r">5-yr hold</span></div><div class="pb">
+            <p class="dim" style="margin:0 0 12px;font-size:12px">Example: entry EBITDA ₹100 Cr; 40% of EBITDA repays debt each year.</p>
+            <div class="fld"><label for="lm">Entry multiple x</label><button type="button" data-step="lm:-1" aria-label="Decrease entry multiple">−</button><input id="lm" value="10" inputmode="decimal" data-min="5" data-max="16" data-step="0.5"><button type="button" data-step="lm:1" aria-label="Increase entry multiple">+</button></div>
+            <div class="fld"><label for="ll">Debt / EBITDA x</label><button type="button" data-step="ll:-1" aria-label="Decrease leverage">−</button><input id="ll" value="5" inputmode="decimal" data-min="0" data-max="7" data-step="0.5"><button type="button" data-step="ll:1" aria-label="Increase leverage">+</button></div>
+            <div class="fld"><label for="lg">EBITDA growth %</label><button type="button" data-step="lg:-1" aria-label="Decrease growth">−</button><input id="lg" value="8" inputmode="decimal" data-min="0" data-max="25" data-step="1"><button type="button" data-step="lg:1" aria-label="Increase growth">+</button></div>
+            <div class="fld"><label for="lx">Exit multiple x</label><button type="button" data-step="lx:-1" aria-label="Decrease exit multiple">−</button><input id="lx" value="10" inputmode="decimal" data-min="5" data-max="16" data-step="0.5"><button type="button" data-step="lx:1" aria-label="Increase exit multiple">+</button></div>
+            <div class="outs"><div><span>IRR</span><b class="num" id="l-irr">–</b></div><div><span>MOIC</span><b class="num" id="l-moic">–</b></div></div>
+          </div></div>
+          <div class="panel"><div class="ph"><span>Value creation bridge · ₹ Cr</span><span class="r">adds up to exit equity</span></div><div class="pb"><svg class="ch" id="wf" viewBox="0 0 640 270" role="img" aria-label="Value creation waterfall"></svg><p class="note">Illustrative. Debt is capped at 80% of entry value.</p></div></div>
+        </div>
+      </div>
+
+      <div class="scr" id="s-vc" hidden>
+        <div class="model">
+          <div class="panel"><div class="ph"><span><span class="n">7)</span>VC · Inputs</span><span class="r">VC method</span></div><div class="pb">
+            <p class="dim" style="margin:0 0 12px;font-size:12px">Example: a ₹20 Cr cheque into a startup.</p>
+            <div class="fld"><label for="ve">Exit value ₹ Cr</label><button type="button" data-step="ve:-1" aria-label="Decrease exit value">−</button><input id="ve" value="2000" inputmode="decimal" data-min="200" data-max="10000" data-step="100"><button type="button" data-step="ve:1" aria-label="Increase exit value">+</button></div>
+            <div class="fld"><label for="vr">Target multiple x</label><button type="button" data-step="vr:-1" aria-label="Decrease target multiple">−</button><input id="vr" value="10" inputmode="decimal" data-min="2" data-max="40" data-step="1"><button type="button" data-step="vr:1" aria-label="Increase target multiple">+</button></div>
+            <div class="fld"><label for="vd">Later dilution %</label><button type="button" data-step="vd:-1" aria-label="Decrease dilution">−</button><input id="vd" value="40" inputmode="decimal" data-min="0" data-max="80" data-step="5"><button type="button" data-step="vd:1" aria-label="Increase dilution">+</button></div>
+            <div class="outs"><div><span>POST-MONEY ₹ CR</span><b class="num" id="v-post">–</b></div><div><span>STAKE NEEDED</span><b class="num" id="v-own">–</b></div></div>
+          </div></div>
+          <div class="panel"><div class="ph"><span>Ownership path</span><span class="r">entry vs exit</span></div><div class="pb"><svg class="ch" id="vcb" viewBox="0 0 640 220" role="img" aria-label="Ownership at entry and at exit"></svg><p class="note">Post-money = exit value × (1 − dilution) ÷ target multiple.</p></div></div>
+        </div>
+      </div>
+
+      <div class="scr" id="s-deal" hidden>
+        <div class="panel" style="flex:1"><div class="ph"><span><span class="n">8)</span>DEAL · Run the deal</span><span class="r"><span class="meter"><span>CONVICTION</span><span class="m"><i id="g-bar" style="transform:scaleX(0)"></i></span><span class="num" id="g-pct">0%</span></span></span></div>
+          <div class="pb">
+            <div style="overflow-x:auto"><div class="stops" id="stops"><div class="rail" id="rail" style="width:0"></div></div></div>
+            <div id="g-play">
+              <div class="gq">
+                <div class="panel"><div class="ph"><span id="g-stage">STOP 1 · SOURCE</span><span class="r">keys 1–3</span></div><div class="pb"><p id="g-q" style="margin:0 0 12px;font-size:15px;color:#fff"></p><div id="g-opts"></div><p id="g-fb" class="dim" aria-live="polite" style="margin:6px 0 0;min-height:1.5em"></p></div></div>
+                <div class="panel"><div class="ph"><span>WHERE I’VE DONE THIS</span><span class="r" id="g-et"></span></div><div class="pb"><ul class="ev" id="g-ev" style="margin:0;padding-left:18px"></ul></div></div>
+              </div>
+            </div>
+            <div id="g-end" hidden style="padding:20px 4px">
+              <div class="big-cta">DEAL CLOSED · CONVICTION <span id="g-final" class="up">0%</span></div>
+              <p class="dim">You’ve seen the work at every stage of a deal. Next step: a conversation.</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="k play" data-go="contact" style="height:36px">CONTACT ANSH →</button><button class="k" id="g-restart" style="height:36px">RUN IT AGAIN</button></div>
+            </div>
+            <div id="g-list" hidden>
+              <p class="am" style="margin:6px 0">ALL WORK · PLAIN LIST</p>
+              <ol class="glist" id="g-listol" style="margin:0;padding-left:22px"></ol>
+            </div>
+            <div class="gctl"><button class="k" id="g-prev">← BACK</button><div style="display:flex;gap:6px"><button class="k" id="g-skip">SKIP TO THE WORK</button><button class="k play" id="g-next">NEXT STOP →</button></div></div>
+          </div></div>
+      </div>
+
+      <div class="scr" id="s-news" hidden>
+        <div class="panel" style="flex:1"><div class="ph"><span><span class="n">9)</span>NEWS · Top stories</span><span class="r">click a headline</span></div><div class="pb"><div class="wire" id="news-list"></div></div></div>
+      </div>
+
+      <div class="scr" id="s-career" hidden>
+        <div class="panel" style="flex:1"><div class="ph"><span><span class="n">10)</span>CAREER · 2020–2026</span><span class="r">move across the chart</span></div><div class="pb">
+          <div style="overflow-x:auto"><svg class="ch" id="cv" viewBox="0 0 900 320" role="img" aria-label="Career timeline 2020 to 2026" style="min-width:620px;cursor:crosshair"></svg></div>
+          <div class="read" id="cv-read" aria-live="polite"></div>
+          <div class="ms" id="cv-ms"></div>
+        </div></div>
+      </div>
+
+      <div class="scr" id="s-contact" hidden>
+        <div class="panel" style="flex:1"><div class="ph"><span><span class="n">11)</span>MSG · Contact</span><span class="r">copy and reach out</span></div><div class="pb">
+          <p class="big-cta">LET’S TALK DEALS.</p>
+          <p class="dim" style="margin:0 0 16px;max-width:60ch">Looking for a seat in private equity, venture capital or investment banking. Happy to walk through any engagement in this terminal.</p>
+          <div class="msg">
+            <div class="row"><span>EMAIL</span><span class="v" id="em">ansh.jain2027@mastersunion.org</span><button class="mini" data-copy="em">COPY</button></div>
+            <div class="row"><span>PHONE</span><span class="v" id="ph">+91 89891 47035</span><button class="mini" data-copy="ph">COPY</button></div>
+            <div class="row"><span>LINKEDIN</span><span class="v">linkedin.com/in/anshjainn</span><a class="mini" href="https://www.linkedin.com/in/anshjainn" target="_blank" rel="noopener" style="text-decoration:none">OPEN ↗</a></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="scr" id="s-help" hidden>
+        <div class="panel" style="flex:1"><div class="ph"><span>HELP · Commands</span><span class="r">type, then Enter</span></div><div class="pb scroll">
+          <table class="help"><tbody id="help-body"></tbody></table>
+          <p class="dim" style="margin-top:14px">There are a few hidden commands too. Try the obvious ones.</p>
+        </div></div>
+      </div>
+
+    </section>
+  </div>
+
+  <footer class="ticker" aria-hidden="true"><div class="tr" id="tape"></div></footer>
+</div>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="ph"><span id="dr-t" class="am">FUND</span><button class="mini" id="dr-close" style="padding:1px 8px">CLOSE ✕</button></div>
+  <div class="pb" id="dr-body"></div>
+</aside>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+  var NS='http://www.w3.org/2000/svg';
+  var inr=function(n){return Math.round(n).toLocaleString('en-IN');};
+
+  /* ---------- data (from portfolio.json) ---------- */
+  var P=[
+    {t:'FUND',title:'PE/VC fund portfolio valuations',bucket:'Valuation',when:'2023–25',metric:'10+ funds · 100%',big:'10+',hero:1,seat:'PE VC',where:'KPMG India, CF Deal Advisory',did:'Managed portfolio valuations for 10+ PE/VC funds and delivered 100% of regulatory filings on time.',tags:['PE/VC funds','fair value','regulatory reporting']},
+    {t:'SWF',title:'Sovereign wealth fund, PE holdings',bucket:'Valuation',when:'2023–25',metric:'World #6',big:'#6',hero:1,seat:'PE',where:'KPMG India, CF Deal Advisory',did:'Delivered the audit valuation for the world’s 6th-largest sovereign wealth fund by valuing its complex private equity holdings.',tags:['sovereign wealth','private equity','audit']},
+    {t:'EXEC',title:'Valuation execution, 4 regions',bucket:'Valuation',when:'2023–25',metric:'40+ on time',big:'40+',hero:1,seat:'PE VC IB',where:'KPMG India, CF Deal Advisory',did:'Delivered 40+ on-time valuations applying income and market approaches across India, the Middle East, the UK and the US.',tags:['DCF','comparables','cross-border']},
+    {t:'AUDT',title:'Audit valuation reviews',bucket:'Modelling',when:'2023–25',metric:'60+ stress-tested',big:'60+',hero:1,seat:'PE IB',where:'KPMG India, CF Deal Advisory',did:'Safeguarded audit accuracy on 60+ valuations by stress-testing valuer assumptions through sensitivity analysis.',tags:['sensitivity analysis','audit','assumptions']},
+    {t:'MUIF',title:'MU Investment Fund, core member',bucket:'Valuation',when:'2026–',metric:'₹5 Cr fund',big:'₹5 Cr',hero:1,seat:'VC PE',where:'Masters’ Union, Gurugram',did:'Core member of Masters’ Union’s ₹5 crore student-led investment fund.',tags:['investing','student fund']},
+    {t:'BDEV',title:'RFPs and pitch decks',bucket:'Valuation',when:'2023–25',metric:'4 mandates',big:'4',hero:0,seat:'IB',where:'KPMG India, CF Deal Advisory',did:'Won 4 client mandates by drafting RFP responses and pitch decks, benchmarking comparables on Capital IQ, PitchBook, Refinitiv and Tracxn.',tags:['pitch decks','RFPs','Capital IQ']},
+    {t:'TRNG',title:'Analyst training',bucket:'Modelling',when:'2023–25',metric:'3 analysts',big:'3',hero:0,seat:'',where:'KPMG India, CF Deal Advisory',did:'Trained 3 new analysts by teaching them the work through weekly reviews and engagement sign-offs, and made them efficient.',tags:['training','reviews']},
+    {t:'BANK',title:'Effects of bank mergers on customers',bucket:'Credit and risk',when:'2024',metric:'100+ surveyed',big:'21',hero:0,seat:'',where:'Published in IJSERM',did:'Surveyed 100+ Mumbai bank customers after mergers and linked merger changes to shifts in customer attitude with a 21-factor behavioural questionnaire.',tags:['banking','primary research']},
+    {t:'PMS',title:'Portfolio management services in India',bucket:'Research',when:'2025',metric:'investor survey',big:'PMS',hero:0,seat:'',where:'Academic project',did:'Surveyed investors on fees, risk appetite and awareness, and traced PMS through its regulatory history, fee models and market growth.',tags:['asset management','survey']},
+    {t:'CRYP',title:'Investor perception of crypto assets',bucket:'Credit and risk',when:'2023',metric:'investor survey',big:'CRYP',hero:0,seat:'',where:'Academic project',did:'Surveyed respondents across age groups to find barriers to crypto adoption: awareness, risk appetite and ownership patterns.',tags:['crypto','survey']},
+    {t:'RISE',title:'Chairperson, R.I.S.E. fest',bucket:'Leadership',when:'2022–23',metric:'100+ colleges',big:'30+',hero:0,seat:'',where:'H.R. College, Mumbai',did:'Promoted from Fest Head to Chairperson; led 30+ students, secured 5 corporate sponsors, reached 100+ colleges and 200+ registrations.',tags:['events','sponsorship']},
+    {t:'ECEL',title:'President, E-Cell',bucket:'Leadership',when:'2023',metric:'4.5★ IIC',big:'4.5★',hero:0,seat:'',where:'H.R. College, Mumbai',did:'Led five departments, organised 10+ sessions with industry leaders and helped the college earn a 4.5-star IIC rating.',tags:['leadership']}
+  ];
+  var NEWS=[
+    {d:'2026',h:'JAIN JOINS MU INVESTMENT FUND (₹5 CR) AS CORE MEMBER',s:'Now on the Postgraduate Program in Technology and Business Management at Masters’ Union, Gurugram.'},
+    {d:'OCT 2025',h:'JAIN LEAVES KPMG AFTER 100+ VALUATION ASSIGNMENTS',s:'Moves from deal advisory to the business side through Masters’ Union.'},
+    {d:'APR 2025',h:'KPMG PROMOTES JAIN TO SENIOR ANALYST',s:'Promotion in CF Deal Advisory, less than two years after joining.'},
+    {d:'2025',h:'JAIN COMPLETES M.COM WITH 9.20 CGPA, TOP 10 PERCENTILE',s:'Master of Commerce in Advanced Accounting from H.R. College, finished while working full-time.'},
+    {d:'2024',h:'IJSERM PUBLISHES JAIN STUDY ON BANK MERGERS',s:'Survey of 100+ Mumbai bank customers with a 21-factor behavioural questionnaire.'},
+    {d:'AUG 2023',h:'JAIN WINS VALUATION NEW DEBUT AWARD WITHIN 3 MONTHS',s:'Awarded for high-accuracy delivery on live engagements.'},
+    {d:'JUN 2023',h:'JAIN JOINS KPMG CF DEAL ADVISORY IN MUMBAI',s:'Business valuations, PPAs, impairment testing and PE/VC fund valuations.'},
+    {d:'2023',h:'JAIN GRADUATES BAF WITH 9.63 CGPA',s:'Bachelor of Accounting and Finance, H.R. College. President of the E-Cell; Class Representative for 240 students.'}
+  ];
+  var TOMB=[
+    {big:'40+',h:'Business valuations',sub:'DCF · trading comps · precedents',back:'Income and market approaches for clients in India, the Middle East, the UK and the US.',seat:['PE','VC','IB']},
+    {big:'10+',h:'PE/VC fund portfolios',sub:'Fair value · regulatory reporting',back:'Portfolio valuations for 10+ funds, 100% of filings on time.',seat:['PE','VC']},
+    {big:'#6',h:'Sovereign wealth fund',sub:'Audit valuation · PE holdings',back:'Valued the complex private equity holdings of the world’s 6th-largest SWF.',seat:['PE']},
+    {big:'60+',h:'Audit valuation reviews',sub:'Sensitivity analysis',back:'Stress-tested valuer assumptions to protect audit accuracy.',seat:['PE','IB']},
+    {big:'PPA',h:'Purchase price allocations',sub:'Post-acquisition fair value',back:'Allocated purchase price across identifiable assets and goodwill.',seat:['PE','IB']},
+    {big:'IMP',h:'Impairment testing',sub:'Recoverable value',back:'Tested whether assets and goodwill still held their carrying value.',seat:['PE','IB']},
+    {big:'4',h:'Mandates won',sub:'RFPs · pitch decks',back:'Drafted RFP responses and pitch decks for business development.',seat:['IB']},
+    {big:'₹5 Cr',h:'MU Investment Fund',sub:'Core member',back:'Student-led investment fund at Masters’ Union.',seat:['VC','PE']}
+  ];
+  var CMDS=[
+    ['DES','home','Profile and home screen'],['PORT','port','All work as a holdings table'],['DEALS','deals','Engagement tombstones'],['MEMO','memo','IC memo: thesis, merits, risks'],
+    ['DCF','dcf','Live DCF with football field'],['LBO','lbo','LBO: IRR, MOIC, value bridge'],['VC','vc','VC method: post-money and dilution'],['DEAL','deal','Play: run a deal to close'],
+    ['NEWS','news','Milestones as a news wire'],['CAREER','career','Timeline chart 2020–2026'],['CONTACT','contact','Email, phone, LinkedIn'],['HELP','help','This list']
+  ];
+  var ALIAS={HOME:'home',MENU:'home',DES:'home',TOMB:'deals',IC:'memo',GAME:'deal',PLAY:'deal',N:'news',TOP:'news',GP:'career',CV:'career',MSG:'contact','?':'help'};
+
+  /* ---------- clock ---------- */
+  var clk=$('#clock');
+  function tick(){try{var f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());clk.textContent=f.replace(',','').toUpperCase()+' IST';}catch(e){}}
+  tick();setInterval(tick,1000);
+
+  /* ---------- ticker ---------- */
+  var tape=[['VAL','100+',1],['FUNDS','10+',1],['FILINGS','100%',0],['SWF','#6',0],['AUDIT','60+',1],['MANDATES','4',1],['MU FUND','₹5 CR',0],['PROMOTED','APR 2025',1],['BAF CGPA','9.63',0],['M.COM CGPA','9.20',0]];
+  var th=tape.map(function(x){return '<span><span class="am">AJ '+x[0]+'</span> '+x[1]+(x[2]?' <span class="up">▲</span>':'')+'</span>';}).join('');
+  $('#tape').innerHTML=th+th;
+
+  /* ---------- toast ---------- */
+  var tt;function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true;},2600);}
+
+  /* ---------- screens ---------- */
+  var SCR=['home','port','deals','memo','dcf','lbo','vc','deal','news','career','contact','help'];
+  var cur='home';
+  function show(name,opts){
+    if(SCR.indexOf(name)<0)name='home';
+    cur=name;
+    SCR.forEach(function(s){$('#s-'+s).hidden=s!==name;});
+    $$('#keys .k').forEach(function(k){k.classList.toggle('on',k.dataset.go===name&&!k.classList.contains('play'));});
+    if(location.hash!=='#'+name){try{history.replaceState(null,'','#'+name);}catch(e){location.hash=name;}}
+    if(name==='home')animateBars();
+    if(name==='memo')typeMemo();
+    if(name==='dcf')drawDCF();if(name==='lbo')drawLBO();if(name==='vc')drawVC();
+    if(name==='career')drawCareer();
+    if(window.innerWidth<=900&&!(opts&&opts.noScroll)){var el=name==='home'?$('#des'):$('#ws');el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
+  }
+  $$('[data-go]').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.go);});});
+  addEventListener('hashchange',function(){var h=location.hash.slice(1);if(h&&h!==cur)show(h,{noScroll:true});});
+
+  /* ---------- command line ---------- */
+  var cmd=$('#cmd'),ac=$('#ac'),sel=-1,matches=[];
+  function renderAC(){var v=cmd.value.trim().toUpperCase();if(!v){ac.hidden=true;return;}
+    matches=CMDS.filter(function(c){return c[0].indexOf(v)===0||c[2].toUpperCase().indexOf(v)>-1;});
+    if(!matches.length){ac.hidden=true;return;}
+    sel=0;ac.innerHTML=matches.map(function(c,i){return '<button type="button" role="option" data-i="'+i+'"'+(i===0?' class="sel"':'')+'><b>'+c[0]+'</b><span>'+c[2]+'</span></button>';}).join('');ac.hidden=false;}
+  function moveSel(d){var bs=$$('button',ac);if(!bs.length)return;sel=(sel+d+bs.length)%bs.length;bs.forEach(function(b,i){b.classList.toggle('sel',i===sel);});}
+  cmd.addEventListener('input',renderAC);
+  cmd.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){e.preventDefault();moveSel(1);}
+    else if(e.key==='ArrowUp'){e.preventDefault();moveSel(-1);}
+    else if(e.key==='Tab'&&!ac.hidden&&matches[sel]){e.preventDefault();cmd.value=matches[sel][0];renderAC();}
+    else if(e.key==='Escape'){cmd.value='';ac.hidden=true;cmd.blur();}
+  });
+  ac.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;run(matches[+b.dataset.i][0]);});
+  $('#cmdform').addEventListener('submit',function(e){e.preventDefault();var v=cmd.value.trim().toUpperCase();if(!ac.hidden&&matches[sel]&&matches[sel][0].indexOf(v)===0)v=matches[sel][0];run(v);});
+  function run(v){
+    v=(v||'').replace(/<GO>/g,'').trim().toUpperCase();cmd.value='';ac.hidden=true;
+    if(!v)return;
+    if(v==='HIRE'){show('contact');toast('Good call. Contact details below.');return;}
+    if(v==='COFFEE'){toast('Brewing… models run better on coffee.');return;}
+    if(v==='CGPA'){toast('BAF 9.63 · M.Com 9.20 (top 10 percentile)');return;}
+    if(v==='COLOR'||v==='COLOUR'){$('#photo').classList.toggle('color');toast('Profile photo colour toggled.');return;}
+    var hit=CMDS.filter(function(c){return c[0]===v;})[0];
+    var dest=hit?hit[1]:ALIAS[v];
+    if(dest){show(dest);return;}
+    toast('Unknown command: '+v+'. Type HELP.');
+  }
+
+  /* ---------- global keys ---------- */
+  var FK={F1:'home',F2:'port',F3:'deals',F4:'memo',F5:'dcf',F6:'lbo',F7:'vc',F8:'deal',F9:'news',F10:'career',F11:'contact'};
+  document.addEventListener('keydown',function(e){
+    if(FK[e.key]){e.preventDefault();show(FK[e.key]);return;}
+    var t=e.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA');
+    if(e.key==='Escape'){if($('#drawer').classList.contains('open')){closeDrawer();return;}if(!typing)show('home');return;}
+    if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(cur==='deal'&&/^[1-3]$/.test(e.key)){var b=$$('#g-opts .opt')[+e.key-1];if(b&&!b.disabled)b.click();return;}
+    if(cur==='deal'&&e.key==='ArrowRight'){e.preventDefault();$('#g-next').click();return;}
+    if(cur==='deal'&&e.key==='ArrowLeft'){e.preventDefault();$('#g-prev').click();return;}
+    if(e.key==='?'){show('help');return;}
+    if(/^[a-zA-Z]$/.test(e.key)){cmd.focus();cmd.value+=e.key.toUpperCase();renderAC();e.preventDefault();}
+  });
+
+  /* ---------- holdings ---------- */
+  function rowHTML(p,i,full){return '<tr tabindex="0" data-i="'+i+'"><td class="t">'+p.t+'</td><td>'+p.title+'</td>'+(full?'<td class="dim">'+p.bucket+'</td><td class="dim">'+p.when+'</td>':'')+'<td class="m">'+p.metric+(p.hero?' ▲':'')+'</td></tr>';}
+  $('#home-port').innerHTML=P.slice(0,6).map(function(p,i){return rowHTML(p,i,false);}).join('');
+  var order=P.map(function(_,i){return i;}),sortKey=null,asc=true;
+  function renderPort(){$('#port-body').innerHTML=order.map(function(i){return rowHTML(P[i],i,true);}).join('');}
+  renderPort();
+  $$('[data-sort]').forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.sort;asc=sortKey===k?!asc:true;sortKey=k;
+    order.sort(function(a,c){var x=String(P[a][k]),y=String(P[c][k]);return (asc?1:-1)*x.localeCompare(y,undefined,{numeric:true});});renderPort();toast('Sorted by '+b.textContent+(asc?' ▲':' ▼'));});});
+  function bindRows(sel){$(sel).addEventListener('click',function(e){var tr=e.target.closest('tr');if(tr)openDrawer(+tr.dataset.i);});
+    $(sel).addEventListener('keydown',function(e){if(e.key==='Enter'){var tr=e.target.closest('tr');if(tr)openDrawer(+tr.dataset.i);}});}
+  bindRows('#home-port');bindRows('#port-body');
+
+  /* ---------- drawer ---------- */
+  var lastFocus;
+  function openDrawer(i){var p=P[i];lastFocus=document.activeElement;$('#dr-t').textContent=p.t+' <EQUITY> DES';
+    $('#dr-body').innerHTML='<div class="dim" style="font-size:12px">'+p.bucket.toUpperCase()+' · '+p.when+'</div><h3>'+p.title+'</h3><div class="big">'+p.big+'</div><p class="dim" style="margin:4px 0 14px">'+p.metric+'</p><p style="font-size:14px;line-height:1.7">'+p.did+'</p><dl class="kv" style="margin-top:14px"><dt>Where</dt><dd>'+p.where+'</dd><dt>Tags</dt><dd>'+p.tags.join(' · ')+'</dd>'+(p.seat?'<dt>Seat fit</dt><dd class="am">'+p.seat.split(' ').join(' · ')+'</dd>':'')+'</dl>';
+    var d=$('#drawer');d.classList.add('open');d.setAttribute('aria-hidden','false');$('#dr-close').focus({preventScroll:true});}
+  function closeDrawer(){var d=$('#drawer');d.classList.remove('open');d.setAttribute('aria-hidden','true');if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+  $('#dr-close').addEventListener('click',closeDrawer);
+
+  /* ---------- bars + news ---------- */
+  var BARS=[['Valuation assignments',100,'100+'],['Audit valuations stress-tested',60,'60+'],['Delivered on time',40,'40+'],['PE/VC funds valued',10,'10+'],['Mandates won',4,'4'],['Analysts trained',3,'3']];
+  $('#home-bars').innerHTML=BARS.map(function(b){return '<div class="bar"><span class="dim">'+b[0]+'</span><i style="--w:'+Math.max(b[1],2)+'%"></i><span class="num">'+b[2]+'</span></div>';}).join('');
+  function animateBars(){if(reduce)return;$$('#home-bars .bar').forEach(function(b,i){b.classList.remove('grow');void b.offsetWidth;b.querySelector('i').style.animationDelay=(i*.08)+'s';b.classList.add('grow');});}
+  function wire(el,items,open){el.innerHTML=items.map(function(n,i){return '<button type="button" data-i="'+i+'"><span class="d">'+n.d+'</span><span>'+n.h+'</span>'+(open?'<span class="story" hidden>'+n.s+'</span>':'')+'</button>';}).join('');}
+  wire($('#home-news'),NEWS.slice(0,5),false);wire($('#news-list'),NEWS,true);
+  $('#home-news').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;show('news');var t=$$('#news-list button')[+b.dataset.i];if(t){t.click();}});
+  $('#news-list').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var s=$('.story',b);s.hidden=!s.hidden;});
+
+  /* ---------- tombstones ---------- */
+  $('#tombs').innerHTML=TOMB.map(function(t){return '<button type="button" class="tomb" data-seat="'+t.seat.join(' ')+'" aria-label="'+t.h+'"><div class="in"><div class="face"><span class="dim" style="font-size:11px">KPMG INDIA · VALUATION ADVISOR</span><div class="big">'+t.big+'</div><h4>'+t.h+'</h4><p>'+t.sub+'</p><div class="ft"><span>2023–25</span><span>CLICK TO FLIP</span></div></div><div class="face back"><h4>'+t.h+'</h4><p style="color:var(--text);font-size:13px">'+t.back+'</p><div class="tags">'+t.seat.map(function(s){return '<b>'+s+'</b>';}).join('')+'</div></div></div></button>';}).join('');
+  $$('#tombs .tomb').forEach(function(t){t.addEventListener('click',function(){t.classList.toggle('flip');});});
+  $$('.fbtn').forEach(function(b){b.addEventListener('click',function(){var f=b.dataset.f;$$('.fbtn').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+    $$('#tombs .tomb').forEach(function(t){t.classList.toggle('dim',f!=='all'&&t.dataset.seat.split(' ').indexOf(f)<0);});});});
+
+  /* ---------- memo typewriter ---------- */
+  var memoDone=false,typing=false,blocks=$$('#memodoc [data-t]').map(function(el){return {el:el,html:el.innerHTML,text:el.textContent};});
+  function finishMemo(){typing=false;memoDone=true;blocks.forEach(function(b){b.el.innerHTML=b.html;b.el.style.visibility='';});var s=$('#stamp');s.hidden=false;s.classList.remove('land');void s.offsetWidth;s.classList.add('land');}
+  function typeMemo(){if(memoDone||typing)return;if(reduce){finishMemo();return;}typing=true;
+    blocks.forEach(function(b){b.el.textContent='';b.el.style.visibility='hidden';});
+    var bi=0,ci=0;
+    (function step(){if(!typing)return;var b=blocks[bi];if(!b){finishMemo();return;}
+      b.el.style.visibility='';ci=Math.min(ci+5,b.text.length);b.el.innerHTML=b.text.slice(0,ci).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<span class="caret"></span>';
+      if(ci>=b.text.length){b.el.innerHTML=b.html;bi++;ci=0;}
+      requestAnimationFrame(step);})();
+  }
+  $('#memo-skip').addEventListener('click',function(){if(!memoDone)finishMemo();});
+  $('#memodoc').addEventListener('click',function(){if(typing)finishMemo();});
+
+  /* ---------- model fields ---------- */
+  function val(id){var i=$('#'+id);var v=parseFloat(i.value);if(isNaN(v))v=+i.defaultValue;v=clamp(v,+i.dataset.min,+i.dataset.max);return v;}
+  function nudge(id,dir){var i=$('#'+id),st=+i.dataset.step;var v=clamp(Math.round((val(id)+dir*st)/st)*st,+i.dataset.min,+i.dataset.max);i.value=+v.toFixed(2);i.dispatchEvent(new Event('change'));}
+  $$('[data-step]').forEach(function(b){b.addEventListener('click',function(){var p=b.dataset.step.split(':');nudge(p[0],+p[1]);});});
+  $$('.fld input').forEach(function(i){
+    i.addEventListener('keydown',function(e){if(e.key==='ArrowUp'){e.preventDefault();nudge(i.id,1);}if(e.key==='ArrowDown'){e.preventDefault();nudge(i.id,-1);}if(e.key==='Enter'){e.preventDefault();i.value=val(i.id);i.dispatchEvent(new Event('change'));}});
+    i.addEventListener('change',function(){i.value=val(i.id);var s=i.id[0];if(s==='d')drawDCF();if(s==='l')drawLBO();if(s==='v')drawVC();});
+    i.addEventListener('blur',function(){i.dispatchEvent(new Event('change'));});
+  });
+  function out(el,v,txt){var p=el._v;el.textContent=txt;if(p!=null&&Math.abs(v-p)>1e-9&&!reduce){el.classList.remove('flash-up','flash-dn');void el.offsetWidth;el.classList.add(v>p?'flash-up':'flash-dn');}el._v=v;}
+  function svg(tag,a,parent,text){var e=document.createElementNS(NS,tag);for(var k in a)e.setAttribute(k,a[k]);if(text!=null)e.textContent=text;parent.appendChild(e);return e;}
+
+  function dcf(w,g,tg){var f=100,pv=0;for(var t=1;t<=5;t++){f*=1+g;pv+=f/Math.pow(1+w,t);}return pv+f*(1+tg)/(w-tg)/Math.pow(1+w,5);}
+  function drawDCF(){var g=val('dg')/100,w=val('dw')/100,tg=val('dt')/100;if(w-tg<0.02){w=tg+0.02;}
+    var ev=dcf(w,g,tg),lo=dcf(w+.01,g,tg),hi=dcf(Math.max(w-.01,tg+.015),g,tg);
+    out($('#d-ev'),ev,inr(ev));out($('#d-mx'),ev/150,(ev/150).toFixed(1)+'x');
+    var rows=[['DCF (WACC ±1%)',lo,hi,'b1'],['Trading comps 9–12x',1350,1800,'b2'],['Precedents 11–14x',1650,2100,'b2']];
+    var mn=Math.min(lo,1350)*.85,mx=Math.max(hi,2100)*1.08,L=160,R=620,x=function(v){return L+(v-mn)/(mx-mn)*(R-L);};
+    var s=$('#ff');s.innerHTML='';
+    for(var i=0;i<=5;i++){var v=mn+(mx-mn)*i/5;svg('line',{x1:x(v),x2:x(v),y1:10,y2:200,class:'gl'},s);svg('text',{x:x(v),y:220,'text-anchor':'middle'},s,inr(v));}
+    rows.forEach(function(r,i){var y=24+i*60;svg('text',{x:0,y:y+22,class:'lbl'},s,r[0]);svg('rect',{x:x(r[1]),y:y,width:Math.max(x(r[2])-x(r[1]),2),height:34,class:r[3]},s);
+      svg('text',{x:x(r[1])-6,y:y+22,'text-anchor':'end'},s,inr(r[1]));svg('text',{x:x(r[2])+6,y:y+22},s,inr(r[2]));});
+    svg('line',{x1:x(ev),x2:x(ev),y1:12,y2:204,class:'mk'},s);svg('text',{x:x(ev),y:244,'text-anchor':'middle',class:'lbl'},s,'DCF ₹'+inr(ev)+' Cr');}
+
+  function lbo(m,lev,g,xm){var E0=100,E=E0,D0=Math.min(lev,m*.8)*E0,D=D0,cash=0;for(var t=1;t<=5;t++){E*=1+g;var pay=.4*E;if(D>=pay)D-=pay;else{cash+=pay-D;D=0;}}
+    var eq0=m*E0-D0,eq5=xm*E-D+cash;return{eq0:eq0,eq5:eq5,growth:m*(E-E0),mult:(xm-m)*E,delev:D0-D+cash,moic:eq5/eq0,irr:eq5>0?Math.pow(eq5/eq0,1/5)-1:-1};}
+  window.__lbo=lbo;window.__dcf=dcf;
+  function drawLBO(){var r=lbo(val('lm'),val('ll'),val('lg')/100,val('lx'));
+    out($('#l-irr'),r.irr,(r.irr*100).toFixed(1)+'%');out($('#l-moic'),r.moic,r.moic.toFixed(2)+'x');
+    var steps=[['Entry equity',r.eq0,1],['EBITDA growth',r.growth],['Multiple',r.mult],['Debt paydown',r.delev],['Exit equity',r.eq5,1]];
+    var run=0,bars=steps.map(function(s){if(s[2]){run=s[1];return {l:s[0],a:0,b:s[1],c:'bt',v:s[1],tot:1};}var a=run;run+=s[1];return {l:s[0],a:a,b:run,c:s[1]>=0?'bu':'bd',v:s[1]};});
+    var top=Math.max.apply(null,bars.map(function(b){return Math.max(b.a,b.b);}))*1.14,bot=Math.min(0,Math.min.apply(null,bars.map(function(b){return Math.min(b.a,b.b);})));
+    var y=function(v){return 216-(v-bot)/(top-bot)*196;},s=$('#wf');s.innerHTML='';svg('line',{x1:0,x2:640,y1:y(0),y2:y(0),class:'ax'},s);
+    var bw=84,gap=(640-bw*5)/4;
+    bars.forEach(function(b,i){var x0=i*(bw+gap),y1=y(Math.max(b.a,b.b)),y2=y(Math.min(b.a,b.b));svg('rect',{x:x0,y:y1,width:bw,height:Math.max(y2-y1,1.5),class:b.c},s);
+      svg('text',{x:x0+bw/2,y:y1-7,'text-anchor':'middle',class:'lbl'},s,(b.tot?'':(b.v>=0?'+':'−'))+inr(Math.abs(b.v)));svg('text',{x:x0+bw/2,y:246,'text-anchor':'middle'},s,b.l);
+      if(i<4)svg('line',{x1:x0+bw,x2:x0+bw+gap,y1:y(b.b),y2:y(b.b),class:'gl','stroke-dasharray':'3 3'},s);});}
+
+  function drawVC(){var ex=val('ve'),tr=val('vr'),dl=val('vd')/100,post=ex*(1-dl)/tr,own=20/post,exitOwn=own*(1-dl);
+    out($('#v-post'),post,inr(post));out($('#v-own'),own,(own*100).toFixed(1)+'%');
+    var s=$('#vcb');s.innerHTML='';var L=120,R=600,x=function(p){return L+Math.min(p,1)*(R-L);};
+    [0,.25,.5,.75,1].forEach(function(p){svg('line',{x1:x(p),x2:x(p),y1:10,y2:160,class:'gl'},s);svg('text',{x:x(p),y:180,'text-anchor':'middle'},s,(p*100)+'%');});
+    [['At entry',own,'b1'],['At exit',exitOwn,'b2']].forEach(function(r,i){var yy=24+i*66;svg('text',{x:0,y:yy+24,class:'lbl'},s,r[0]);svg('rect',{x:L,y:yy,width:Math.max(x(r[1])-L,2),height:38,class:r[2]},s);
+      svg('text',{x:Math.min(x(r[1])+8,560),y:yy+24,class:'lbl'},s,(r[1]*100).toFixed(1)+'%'+(r[1]>1?' · not feasible':''));});
+    svg('text',{x:L,y:208},s,'Pre-money ₹'+inr(Math.max(post-20,0))+' Cr · post-money ₹'+inr(post)+' Cr');}
+
+  /* ---------- career chart ---------- */
+  var LANES=[['B.A.F., H.R. College','2020-07','2023-05','CGPA 9.63'],['Leadership, H.R. College','2022-01','2023-12','R.I.S.E. chair · E-Cell president'],['Agile Capital, intern','2022-07','2022-10','Financial strategy intern'],['KPMG India, CF Deal Advisory','2023-06','2025-11','100+ valuations'],['M.Com, H.R. College','2023-07','2025-05','CGPA 9.20'],['Masters’ Union','2026-01','2026-12','Postgraduate Program, ₹5 Cr fund']];
+  var MS=[['2023-08','Valuation New Debut Award'],['2024-06','Paper published in IJSERM'],['2025-04','Promoted to Senior Analyst'],['2025-10','Left KPMG']];
+  var Y0=2020,Y1=2027,CL=200,CR=880;
+  function tx(s){var p=s.split('-');return CL+((+p[0]-Y0)+((+p[1]||1)-1)/12)/(Y1-Y0)*(CR-CL);}
+  var cvBuilt=false,hair,hairLbl;
+  function drawCareer(){var s=$('#cv');if(cvBuilt)return;cvBuilt=true;
+    for(var y=Y0;y<=Y1;y++){var xx=tx(y+'-01');svg('line',{x1:xx,x2:xx,y1:16,y2:290,class:'gl'},s);if(y<Y1)svg('text',{x:xx+4,y:308},s,y);}
+    svg('text',{x:0,y:275,class:'lbl'},s,'Milestones');
+    LANES.forEach(function(l,i){var yy=28+i*38;svg('text',{x:0,y:yy+15,class:'lbl'},s,l[0]);var r=svg('rect',{x:tx(l[1]),y:yy,width:Math.max(tx(l[2])-tx(l[1]),6),height:20,class:i===3?'b1':(i===5?'bu':'b2')},s);
+      if(!reduce){r.style.transformOrigin=tx(l[1])+'px 0';r.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:900,delay:i*90,easing:'cubic-bezier(.2,.8,.2,1)'});}});
+    MS.forEach(function(m){var xx=tx(m[0]);svg('rect',{x:xx-6,y:270-6,width:12,height:12,class:'bt',transform:'rotate(45 '+xx+' 270)'},s);});
+    hair=svg('line',{x1:0,x2:0,y1:16,y2:290,stroke:'#FFA028','stroke-width':1.5},s);hairLbl=svg('text',{x:0,y:12,'text-anchor':'middle',class:'lbl'},s,'');
+    s.addEventListener('pointermove',function(e){var r=s.getBoundingClientRect(),vx=(e.clientX-r.left)/r.width*900;setHair(clamp(vx,CL,CR));});
+    $('#cv-ms').innerHTML=MS.map(function(m,i){return '<button class="mini" data-m="'+i+'">'+m[0].replace('-','·')+' '+m[1]+'</button>';}).join('');
+    $$('#cv-ms button').forEach(function(b){b.addEventListener('click',function(){setHair(tx(MS[+b.dataset.m][0]));});});
+    setHair(tx('2025-04'));}
+  function setHair(xx){hair.setAttribute('x1',xx);hair.setAttribute('x2',xx);var yr=Y0+(xx-CL)/(CR-CL)*(Y1-Y0),y=Math.floor(yr),mo=Math.floor((yr-y)*12);
+    var label=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][mo]+' '+y;hairLbl.setAttribute('x',clamp(xx,CL+30,CR-30));hairLbl.textContent=label;
+    var active=LANES.filter(function(l){return tx(l[1])<=xx&&xx<=tx(l[2]);}).map(function(l){return l[0]+' <span class="dim">('+l[3]+')</span>';});
+    var near=MS.filter(function(m){return Math.abs(tx(m[0])-xx)<12;})[0];
+    $('#cv-read').innerHTML='<b>'+label+'</b><span>'+(active.length?active.join('<br>'):'<span class="dim">Between chapters</span>')+'</span>'+(near?'<b>MILESTONE</b><span class="up">'+near[1]+'</span>':'');}
+
+  /* ---------- deal game ---------- */
+  var S=[
+    {n:'SOURCE',q:'Which signal best suggests a startup may raise its next round soon?',o:['A stock split','About 18 months since its last round, with headcount growing','A new logo'],a:1,why:'Runway and hiring are the classic signs of an upcoming raise.',et:'MUIF · BDEV',ev:['Benchmarked companies on <b>Tracxn</b>, <b>PitchBook</b> and <b>VCC Edge</b>','Core member of the <b>₹5 Cr</b> MU Investment Fund']},
+    {n:'SCREEN',q:'A target trades at 8x EBITDA while peers trade at 12x. What do you ask first?',o:['Buy it now, it’s cheap','Why the discount: growth, margins or risk?','Ignore the peers'],a:1,why:'A discount is a question before it is an opportunity.',et:'EXEC',ev:['Comparable companies and precedent transactions on <b>40+</b> valuations','Financial statement analysis behind every report']},
+    {n:'DILIGENCE',q:'Which DCF input usually moves value the most?',o:['Year-one capex','Terminal value assumptions','Rounding of the tax rate'],a:1,why:'Terminal value often carries most of a DCF’s value. Try it on the DCF screen.',et:'AUDT',ev:['Stress-tested valuer assumptions on <b>60+</b> audit valuations','Sensitivity analysis on discount rates and growth']},
+    {n:'VALUE',q:'In a purchase price allocation, goodwill is…',o:['Purchase price minus the fair value of identifiable net assets','The book value of equity','Brand value only'],a:0,why:'Goodwill is the residual after identifiable assets and liabilities.',et:'EXEC',ev:['<b>100+</b> valuation assignments: businesses, PPAs, impairment tests','Clients in <b>India, UK, US</b> and the <b>Middle East</b>']},
+    {n:'IC',q:'An investment committee memo should open with…',o:['The company’s history','The recommendation and the thesis','The appendix'],a:1,why:'Lead with the answer, then support it. See MEMO.',et:'SWF · BDEV',ev:['Valuation reports that enabled <b>investor and auditor</b> sign-off','RFPs and pitch decks that won <b>4</b> mandates']},
+    {n:'MONITOR',q:'How are PE/VC portfolio companies usually marked in fund reporting?',o:['At original cost forever','At fair value each reporting period','Only at exit'],a:1,why:'Funds report portfolio companies at fair value.',et:'FUND · SWF',ev:['Portfolio valuations for <b>10+</b> PE/VC funds, <b>100%</b> on-time filings','PE holdings audit valuation for the world’s <b>6th</b>-largest SWF']}
+  ];
+  var gi=0,score=S.map(function(){return null;});
+  var stopsEl=$('#stops');
+  S.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.className='stop';b.innerHTML='<span class="nd"><span>'+(i+1)+'</span></span>'+s.n;b.addEventListener('click',function(){gGo(i);});stopsEl.appendChild(b);});
+  $('#g-listol').innerHTML=P.map(function(p,i){return '<li><a href="#port" data-open="'+i+'"><span class="am">'+p.t+'</span> '+p.title+'</a> <span class="dim">· '+p.metric+'</span></li>';}).join('');
+  $$('#g-listol a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();openDrawer(+a.dataset.open);});});
+  function conv(){return Math.round(score.filter(function(x){return x===true;}).length/S.length*100);}
+  function meter(){var c=conv();$('#g-bar').style.transform='scaleX('+c/100+')';$('#g-pct').textContent=c+'%';}
+  function gRender(){var s=S[gi];$('#g-stage').textContent='STOP '+(gi+1)+' · '+s.n;
+    $$('.stop',stopsEl).forEach(function(b,i){b.classList.toggle('now',i===gi);b.classList.toggle('done',score[i]!==null&&i!==gi);});
+    $('#rail').style.width=(gi/(S.length-1)*83.33)+'%';
+    $('#g-q').textContent=s.q;$('#g-et').textContent=s.et;$('#g-ev').innerHTML=s.ev.map(function(e){return '<li>'+e+'</li>';}).join('');
+    var o=$('#g-opts');o.innerHTML='';
+    s.o.forEach(function(t,i){var b=document.createElement('button');b.type='button';b.className='opt';b.innerHTML='<b>'+(i+1)+'</b><span>'+t+'</span>';
+      if(score[gi]!==null){b.disabled=true;if(i===s.a)b.classList.add('right');}
+      b.addEventListener('click',function(){if(score[gi]!==null)return;var ok=i===s.a;score[gi]=ok;b.classList.add(ok?'right':'wrong');$$('.opt',o).forEach(function(x,j){x.disabled=true;if(j===s.a)x.classList.add('right');});$('#g-fb').textContent=(ok?'Correct. ':'Not quite. ')+s.why;meter();});
+      o.appendChild(b);});
+    $('#g-fb').textContent=score[gi]===null?'':(score[gi]?'Correct. ':'Not quite. ')+s.why;
+    $('#g-prev').disabled=gi===0;$('#g-next').textContent=gi===S.length-1?'CLOSE THE DEAL →':'NEXT STOP →';meter();}
+  function gGo(i){$('#g-end').hidden=true;$('#g-list').hidden=true;$('#g-play').hidden=false;gi=clamp(i,0,S.length-1);gRender();}
+  function gFinish(){$('#g-play').hidden=true;$('#g-list').hidden=true;$('#g-end').hidden=false;$('#g-final').textContent=conv()+'%';$$('.stop',stopsEl).forEach(function(b){b.classList.add('done');b.classList.remove('now');});$('#rail').style.width='83.33%';}
+  $('#g-next').addEventListener('click',function(){if(!$('#g-play').hidden&&gi===S.length-1)gFinish();else if(!$('#g-play').hidden)gGo(gi+1);else gGo(gi);});
+  $('#g-prev').addEventListener('click',function(){gGo(gi-1);});
+  $('#g-skip').addEventListener('click',function(){$('#g-play').hidden=true;$('#g-end').hidden=true;$('#g-list').hidden=false;});
+  $('#g-restart').addEventListener('click',function(){score=S.map(function(){return null;});gGo(0);});
+  gRender();
+
+  /* ---------- help ---------- */
+  $('#help-body').innerHTML=CMDS.map(function(c,i){return '<tr><td>'+c[0]+' &lt;GO&gt;</td><td>'+(i<11?'F'+(i+1):'?')+'</td><td>'+c[2]+'</td></tr>';}).join('')+'<tr><td>ESC</td><td></td><td>Back to the home screen</td></tr><tr><td>A–Z</td><td></td><td>Start typing anywhere to use the command line</td></tr>';
+
+  /* ---------- copy + photo ---------- */
+  $$('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var el=document.getElementById(b.dataset.copy),r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);
+    function done(){b.textContent='COPIED';toast('Copied: '+el.textContent.trim());setTimeout(function(){b.textContent='COPY';},1500);}
+    try{navigator.clipboard.writeText(el.textContent.trim()).then(done,done);}catch(e){done();}});});
+  $('#photo').addEventListener('click',function(){this.classList.toggle('color');});
+
+  /* ---------- boot ---------- */
+  var first=location.hash.slice(1);show(SCR.indexOf(first)>-1?first:'home',{noScroll:true});
+  var seen=false;try{seen=sessionStorage.getItem('aj-boot')==='1';sessionStorage.setItem('aj-boot','1');}catch(e){}
+  if(!reduce&&!seen){
+    var bt=$('#boot'),L=['AJ TERMINAL v1.0','LOADING VALUATION HISTORY ........ <span class="ok">100+ OK</span>','LOADING FUND COVERAGE ............ <span class="ok">10+ OK</span>','LOADING AUDIT REVIEWS ............ <span class="ok">60+ OK</span>','CONNECTING · GURUGRAM ............ <span class="ok">OK</span>','<span style="color:#E8E8E8">PRESS ANY KEY OR CLICK TO SKIP</span>'];
+    bt.hidden=false;var timers=[];
+    L.forEach(function(l,i){timers.push(setTimeout(function(){var p=document.createElement('p');p.innerHTML=l;bt.appendChild(p);},i*220));});
+    var end=function(){timers.forEach(clearTimeout);bt.hidden=true;document.removeEventListener('keydown',end,true);};
+    timers.push(setTimeout(end,1700));bt.addEventListener('click',end);document.addEventListener('keydown',end,true);
+  }
+})();
+</script>
+
+</body></html>
