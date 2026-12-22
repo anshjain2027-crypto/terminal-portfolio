@@ -29,8 +29,12 @@ docs: [
 
 PDFs get a preview and a download button. Other files get a download button. Use lowercase file names without spaces.
 
-**Résumé.** Add the PDF to `assets/docs/` and set `resume: { file: 'assets/docs/ansh-jain-resume.pdf' }` in `content/profile.js`.
-Until then, the Résumé button opens a printable version built from the same file.
+Use `url` instead of `file` to link to a page elsewhere.
+
+**Selected Work.** Each entry has a `sector`, a `clue` and `types` of work. The board hides the name until the tile is opened,
+so keep the name out of the clue.
+
+**Résumé.** Replace `assets/docs/ansh-jain-resume.pdf`. The web version at `#resume` is built from `content/profile.js`, so update both.
 
 **Logos.** Put them in `assets/logos/`. They sit on a white plate, so use the version made for light backgrounds.
 

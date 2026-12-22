@@ -109,7 +109,6 @@ button{cursor:pointer}
 .stats b{display:block;font:700 34px/1.1 var(--cond);color:#fff}
 .stats span{font-size:13px;color:var(--dim)}
 .logorow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.logorow a{text-decoration:none}
 .rowlink{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--text)}
 .rowlink:first-child{border-top:0;padding-top:0}
 .rowlink:last-child{padding-bottom:0}
@@ -140,6 +139,24 @@ button{cursor:pointer}
 .card p{font-size:14px;color:var(--dim)}
 .card .cat{font:12px var(--mono);color:var(--amber)}
 .card .end{margin-top:auto;padding-top:10px;font:12px var(--mono);color:var(--faint)}
+
+/* sector board */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 12px;grid-auto-flow:dense}
+.sector.two{grid-column:span 2}
+.sector>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.sector{display:flex;flex-direction:column;min-width:0}
+.sector>div{flex:1}
+.sector.two>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sector h2{font:500 13px var(--mono);background:var(--head);padding:6px 12px;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--text);transition:border-color .15s}
+.tile:hover{border-color:var(--amber)}
+.face{position:relative;display:block;height:132px}
+.clue{display:flex;flex-direction:column;justify-content:center;height:100%;padding:12px 14px;font:600 19px/1.2 var(--cond)}
+.clue i{font:500 12px/1.3 var(--mono);color:var(--amber);margin-bottom:6px}
+.face .plate{position:absolute;inset:0;height:auto;clip-path:inset(0 100% 0 0);transition:clip-path .28s ease-out}
+.face .plate img.tall{height:96px;margin:0}
+.tile.on .plate{clip-path:inset(0)}
+.kind{flex:1;border-top:1px solid var(--line);padding:9px 14px;font:12px/1.5 var(--mono);color:var(--dim)}
 
 /* detail pages and long-form blocks */
 .dhead{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start;margin-bottom:20px}
@@ -298,7 +315,7 @@ input[type=checkbox]{accent-color:var(--amber);width:16px;height:16px;vertical-a
   .stats{grid-template-columns:1fr 1fr}
   .stats>div:nth-child(3){border-left:0}
   .stats>div:nth-child(n+3){border-top:1px solid var(--line)}
-  .logorow{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .logorow,.board{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid2,.model,.stage{grid-template-columns:minmax(0,1fr)}
   .inputs{position:static;max-height:none}
   .inputs form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px}
@@ -328,7 +345,8 @@ input[type=checkbox]{accent-color:var(--amber);width:16px;height:16px;vertical-a
   .hero .body{padding:22px 18px}
   .kv{grid-template-columns:92px minmax(0,1fr)}
   .pagehead h1,.dhead h1{font-size:36px}
-  .logorow{grid-template-columns:1fr 1fr}
+  .clue{font-size:17px;padding:10px 12px}
+  .kind{padding:8px 12px}
   .tools input,.tools select{width:100%;font-size:16px}
   #cmd,.field input,.field select{font-size:16px}
   .field input,.field select{height:38px}

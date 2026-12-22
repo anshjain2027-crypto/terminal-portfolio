@@ -12,7 +12,7 @@
     cmd('MODELS', 'models', 'Financial Models')
   ].concat(AJ.modelList.map(function (m) { return cmd(m.cmd, 'models/' + m.id, 'Model: ' + m.title); }), [
     cmd('IC', 'ic', 'Investment Committee Memo'), cmd('DEALS', 'deals', 'Deal Simulator'), cmd('RESUME', 'resume', 'Résumé'), cmd('CONTACT', 'contact', 'Contact'), cmd('HELP', 'help', 'Available commands')
-  ], C.work.map(function (w) { return cmd(w.name.toUpperCase(), 'work/' + w.id, 'Selected Work', 1); }), C.research.map(function (r) { return cmd(r.company.toUpperCase(), 'research/' + r.id, 'Investment Journal', 1); }), C.casebook.map(function (r) { return cmd(r.title.toUpperCase(), 'cases/' + r.id, 'The Casebook', 1); }));
+  ], C.research.map(function (r) { return cmd(r.company.toUpperCase(), 'research/' + r.id, 'Investment Journal', 1); }), C.casebook.map(function (r) { return cmd(r.title.toUpperCase(), 'cases/' + r.id, 'The Casebook', 1); }));
   var ALIAS = { HOME: 'home', OVERVIEW: 'home', CAREER: 'experience', EXPERIENCE: 'experience', MEMO: 'ic', DEAL: 'deals', JOURNAL: 'research', CASEBOOK: 'cases', CV: 'resume', 'RÉSUMÉ': 'resume', '?': 'help' };
 
   /* ---------- router ---------- */
@@ -62,7 +62,7 @@
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; mark(); }
     else if (e.key === 'Escape') { input.value = ''; closeAC(); input.blur(); }
   });
-  input.addEventListener('blur', function () { setTimeout(closeAC, 150); });
+  input.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== input) closeAC(); }, 150); });
   ac.addEventListener('pointerdown', function (e) { var n = e.target.closest('[data-i]'); if (n) { e.preventDefault(); open(hits[+n.dataset.i].route); } });
   function open(route) { input.value = ''; closeAC(); input.blur(); if (location.hash === '#' + route) scrollTo(0, 0); else go(route); }
   $('#cmdform').addEventListener('submit', function (e) {

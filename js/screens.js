@@ -5,7 +5,6 @@
   function find(list, id) { return list.filter(function (x) { return x.id === id; })[0]; }
   function row(href, title, meta, d) { return '<a class="rowlink" href="' + href + '"><b>' + esc(title) + '</b><span class="meta">' + esc(meta) + '</span>' + (d ? '<span class="d">' + esc(d) + '</span>' : '') + '</a>'; }
   function more(href, t) { return '<a href="' + href + '">' + t + '</a>'; }
-  function hasWriteUp(w) { return !!(w.description || w.docs.length || Object.keys(w.sections).length); }
 
   S.home = function () {
     return { html:
@@ -13,11 +12,11 @@
       '<div class="actions"><a class="btn primary" href="#work">Selected Work</a><a class="btn" href="#experience">Experience</a><a class="btn" href="#resume">Résumé</a><a class="btn" href="#contact">Contact</a></div>' +
       '<dl class="kv">' + map(P.facts, function (k) { return '<dt>' + esc(k[0]) + '</dt><dd>' + esc(k[1]) + '</dd>'; }) + '</dl></div></section>' +
       '<section class="stats" aria-label="KPMG track record">' + map(P.stats, function (s) { return '<div><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>'; }) + '</section>' +
-      '<div style="margin-top:12px">' + U.panel('Selected Work', '<div class="logorow">' + map(C.work, function (w) { return '<a href="#work/' + w.id + '" title="' + esc(w.name) + '">' + U.plate(w, w.name) + '</a>'; }) + '</div>', more('#work', 'View all')) + '</div>' +
+      '<div style="margin-top:12px">' + U.panel('Selected Work', '<div class="logorow">' + map(C.work, function (w) { return tile(w, 1); }) + '</div>', 'Hover or tap to reveal · ' + more('#work', 'Play by sector')) + '</div>' +
       '<div class="grid2">' + U.panel('Experience', map(P.experience, function (j) { return row('#experience', j.org, j.period, j.unit || j.roles[0].title); }), more('#experience', 'Full timeline')) +
       U.panel('Investment Journal', map(C.research.slice(0, 3), function (r) { return row('#research/' + r.id, r.title, r.status, r.summary); }), more('#research', 'All research')) +
       U.panel('Financial Models', row('#models/dcf', 'DCF', 'Interactive', 'Projections, WACC build-up, terminal value and sensitivities') + row('#models/lbo', 'LBO', 'Interactive', 'Sources and uses, debt schedule, cash sweep, IRR and MOIC') + row('#models/comps', 'Comparables and precedents', 'Interactive', 'Multiples, quartiles and implied value'), more('#models', 'All six models')) +
-      U.panel('The Casebook', map(C.casebook.slice(0, 3), function (r) { return row('#cases/' + r.id, r.title, r.year, r.context); }), more('#cases', 'All cases')) + '</div>' };
+      U.panel('The Casebook', map(C.casebook.slice(0, 3), function (r) { return row('#cases/' + r.id, r.title, r.year, r.context); }), more('#cases', 'All cases')) + '</div>', after: function (root) { board(root); } };
   };
 
   S.experience = function () {
@@ -30,30 +29,46 @@
       }) + '</div></div><div class="grid2">' +
       U.panel('Education', map(P.education, edu)) + U.panel('Leadership', map(P.leadership, edu)) +
       U.panel('Methods and platforms', map(Object.keys(P.toolkit), function (k) { return '<p class="label" style="margin:0 0 8px">' + esc(k) + '</p><div style="margin-bottom:16px">' + U.tags(P.toolkit[k]) + '</div>'; })) +
-      U.panel('Certification', map(P.credentials, edu)) + '</div>' };
+      U.panel('Certifications and awards', map(P.credentials.concat(P.awards), edu)) + '</div>' };
   };
   function edu(e) { return '<div class="rowlink"><b>' + esc(e.title) + '</b><span class="meta">' + esc(e.period) + '</span><span class="d">' + esc([e.org, e.note].filter(Boolean).join('. ')) + '</span></div>'; }
 
-  /* ---------- selected work ---------- */
-  var filter = { q: '', industry: '', category: '' };
-  function options(key, label) {
-    var seen = C.work.map(function (w) { return w[key]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort();
-    return seen.length ? '<select data-filter="' + key + '" aria-label="' + label + '"><option value="">' + label + ': all</option>' + map(seen, function (s) { return '<option' + (filter[key] === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }) + '</select>' : '';
+  /* ---------- selected work: a sector board where hovering, focusing or tapping a tile reveals the logo ---------- */
+  var shown = {}, sector = '';
+  function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
+  function tile(w, tag) {
+    return '<a class="tile' + (shown[w.id] ? ' on' : '') + '" data-tile="' + w.id + '" href="#work/' + w.id + '"><span class="face"><span class="clue">' + (tag ? '<i>' + esc(w.sector) + '</i>' : '') + esc(w.clue) + '</span>' + U.plate(w, w.name) + '</span><span class="kind">' + esc(w.types.join(' · ') || 'Details to follow') + '</span></a>';
+  }
+  function board(root, changed) {
+    var wasOn = true;
+    function reveal(t) { if (!t || shown[t.dataset.tile]) return; shown[t.dataset.tile] = 1; t.classList.add('on'); if (changed) changed(); }
+    root.querySelectorAll('[data-tile]').forEach(function (t) {
+      t.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') reveal(t); });
+      t.addEventListener('pointerdown', function () { wasOn = !!shown[t.dataset.tile]; });
+      t.addEventListener('focus', function () { if (t.matches(':focus-visible')) reveal(t); });
+      /* Touch has no hover: the first tap reveals, the second opens. */
+      t.addEventListener('click', function (e) { if (e.detail && !wasOn) { e.preventDefault(); reveal(t); wasOn = true; } });
+    });
   }
   S.work = function (id) {
     if (id) return workDetail(id);
-    return { title: 'Selected Work', html: U.head('Selected Work', 'Professional and analytical projects', 'Companies and institutions I have worked on or analysed. Each entry states the type of project once its write-up is published.') +
-      '<div class="tools"><input type="search" data-filter="q" placeholder="Search work" aria-label="Search work" value="' + esc(filter.q) + '">' + options('industry', 'Industry') + options('category', 'Category') + '<span class="count" id="work-count" role="status"></span></div><div class="cards" id="work-cards"></div>' +
+    var all = uniq(C.work.map(function (w) { return w.sector; }));
+    return { title: 'Selected Work', html: U.head('Selected Work', 'Guess the company', 'Valuation assignments by sector. Read the clue, then hover or tap to reveal the logo. Open a tile to see the assignment.') +
+      '<div class="tools"><select id="work-sector" aria-label="Sector"><option value="">All sectors</option>' + map(all, function (s) { return '<option' + (s === sector ? ' selected' : '') + '>' + esc(s) + '</option>'; }) + '</select><button class="btn" id="work-all">Reveal all</button><button class="btn" id="work-reset">Hide all</button><span class="count" id="work-count" role="status"></span></div><div class="board" id="work-board"></div>' +
       '<p class="cap" style="margin-top:18px">Logos are trademarks of their owners and are used here only to identify the organisation. They do not imply endorsement.</p>',
       after: function (root) {
+        var q = function (s) { return root.querySelector(s); };
+        function count() { q('#work-count').textContent = C.work.filter(function (w) { return shown[w.id]; }).length + ' of ' + C.work.length + ' revealed'; }
         function draw() {
-          var q = filter.q.toLowerCase(), hits = C.work.filter(function (w) { return (!filter.industry || w.industry === filter.industry) && (!filter.category || w.category === filter.category) && [w.name, w.industry, w.category, w.about, w.description].concat(w.areas).join(' ').toLowerCase().indexOf(q) > -1; });
-          root.querySelector('#work-count').textContent = hits.length + ' of ' + C.work.length;
-          root.querySelector('#work-cards').innerHTML = hits.length ? map(hits, function (w) {
-            return '<a class="card" href="#work/' + w.id + '">' + U.plate(w, w.name) + '<div class="in"><h2>' + esc(w.name) + '</h2><p class="cat">' + esc([w.industry, w.category].filter(Boolean).join(' · ')) + '</p><p>' + esc(w.description || w.about) + '</p>' + (w.areas.length ? U.tags(w.areas) : '') + '<span class="end">' + (hasWriteUp(w) ? (w.docs.length ? 'View project and documents' : 'View project') : 'Write-up in preparation') + '</span></div></a>';
-          }) : '<p class="pending">Nothing matches that search.</p>';
+          q('#work-board').innerHTML = map(all.filter(function (s) { return !sector || s === sector; }), function (s) {
+            var ws = C.work.filter(function (w) { return w.sector === s; });
+            return '<section class="sector' + (ws.length > 1 ? ' two' : '') + '"><h2>' + esc(s) + '</h2><div>' + map(ws, function (w) { return tile(w); }) + '</div></section>';
+          });
+          board(root, count); count();
         }
-        root.querySelectorAll('[data-filter]').forEach(function (i) { i.addEventListener('input', function () { filter[i.dataset.filter] = i.value; draw(); }); });
+        q('#work-sector').addEventListener('change', function () { sector = this.value; draw(); });
+        q('#work-all').addEventListener('click', function () { C.work.forEach(function (w) { shown[w.id] = 1; }); draw(); });
+        q('#work-reset').addEventListener('click', function () { shown = {}; draw(); });
         draw();
       } };
   };
@@ -64,12 +79,13 @@
   function workDetail(id) {
     var w = find(C.work, id); if (!w) return null;
     var body = [];
-    if (w.description) body.push(['Project', [w.description]]);
+    if (w.description) body.push(['Assignment', [w.description]]);
+    if (w.types.length) body.push(['Type of work', [{ list: w.types }]]);
+    if (w.scope.length) body.push(['Coverage', [{ list: w.scope }]]);
     if (w.role) body.push(['My contribution', [w.role]]);
-    if (w.areas.length) body.push(['Areas analysed', [{ list: w.areas }]]);
     body = body.concat(filled(w.sections));
-    return { title: w.name, html: '<a class="back" href="#work">← Selected Work</a>' + dhead(w, w.name, w.name, [w.industry, w.category, w.period].filter(Boolean).join(' · '), w.about) +
-      '<div class="doc">' + (body.length ? '<div class="panel"><div class="pb">' + secs(body) + '</div></div>' : U.panel('Project', '<p class="pending">The write-up for this project is in preparation. For details in the meantime, please <a href="#contact">get in touch</a>.</p>')) + (w.docs.length ? U.panel('Documents', U.docs(w.docs)) : '') + '</div>' };
+    return { title: w.name, html: '<a class="back" href="#work">← Selected Work</a>' + dhead(w, w.name, w.name, [w.sector, w.period].filter(Boolean).join(' · ')) +
+      '<div class="doc">' + (body.length ? '<div class="panel"><div class="pb">' + secs(body) + '</div></div>' : U.panel('Assignment', '<p class="pending">Details of this assignment will follow. In the meantime, please <a href="#contact">get in touch</a>.</p>')) + (w.docs.length ? U.panel('Documents', U.docs(w.docs)) : '') + '</div>' };
   }
 
   /* ---------- investment journal ---------- */
@@ -96,7 +112,7 @@
         U.panel('Documents', c.docs.length ? U.docs(c.docs) : '<p class="pending">The PDF is not online yet. <a href="#contact">Ask me for a copy</a>.</p>') + '</div>' };
     }
     return { title: 'The Casebook', html: U.head('The Casebook', 'Strategy · Analysis · Problem Solving', 'Case competitions, academic projects and business problems. Company investment research is in the Investment Journal.') + '<div class="cards">' + map(C.casebook, function (c) {
-      return '<a class="card" href="#cases/' + c.id + '"><div class="in"><p class="cat">' + esc(c.context + ' · ' + c.year) + '</p><h2>' + esc(c.title) + '</h2><p>' + esc(c.problem) + '</p>' + U.tags(c.areas) + '<span class="end">' + (c.docs.length ? 'View case and PDF' : 'View case') + '</span></div></a>'; }) + '</div>' };
+      return '<a class="card" href="#cases/' + c.id + '"><div class="in"><p class="cat">' + esc(c.context + ' · ' + c.year) + '</p><h2>' + esc(c.title) + '</h2><p>' + esc(c.problem) + '</p>' + U.tags(c.areas) + '<span class="end">' + (c.docs.length ? 'View case and documents' : 'View case') + '</span></div></a>'; }) + '</div>' };
   };
 
   /* ---------- investment committee memo ---------- */
@@ -129,11 +145,12 @@
       '<h2>Education</h2>' + map(P.education, function (e) { return it(e.title, e.period, [e.org, e.note].filter(Boolean).join('. ')); }) +
       '<h2>Research</h2>' + map(C.casebook, function (c) { return it(c.title, c.year, c.context + '. ' + c.contribution); }) +
       '<h2>Leadership</h2>' + map(P.leadership, function (e) { return it(e.title, e.period, e.org + '. ' + e.note); }) +
-      '<h2>Skills and certification</h2>' + map(Object.keys(P.toolkit), function (k) { return '<p><b>' + esc(k) + ':</b> ' + esc(P.toolkit[k].join(', ')) + '</p>'; }) + map(P.credentials, function (e) { return '<p><b>' + esc(e.title) + '</b> (' + esc(e.period) + '): ' + esc(e.note) + '</p>'; }) + '</div></article>' };
+      '<h2>Awards</h2>' + map(P.awards, function (e) { return it(e.title, e.period, e.org + '. ' + e.note); }) +
+      '<h2>Skills and certifications</h2>' + map(Object.keys(P.toolkit), function (k) { return '<p><b>' + esc(k) + ':</b> ' + esc(P.toolkit[k].join(', ')) + '</p>'; }) + map(P.credentials, function (e) { return '<p><b>' + esc(e.title) + '</b> (' + esc(e.period) + '): ' + esc(e.note) + '</p>'; }) + '</div></article>' };
   };
   S.help = function () {
     return { title: 'Available commands', html: U.head('Available commands', null, 'The command line at the bottom of the page is an optional shortcut. Everything is also in the menu.') + '<div class="panel doc"><div class="pb">' +
       U.table({ text: true, head: ['Command', 'Opens'], rows: AJ.commands.filter(function (c) { return !c.item; }).map(function (c) { return [c.cmd, c.label]; }) }) +
-      '<p class="cap">Type a command and press Enter. You can also type a company name, for example DMART. Press / to jump to the command line and Esc to leave it.</p></div></div>' };
+      '<p class="cap">Type a command and press Enter. You can also type part of a page name, for example BAROSI. Press / to jump to the command line and Esc to leave it.</p></div></div>' };
   };
 })(self.AJ);

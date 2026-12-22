@@ -26,9 +26,9 @@
       linkedin: 'https://www.linkedin.com/in/anshjainn',
       location: 'Gurugram, India'
     },
-    /* Put the PDF in assets/docs/ and set file: 'assets/docs/ansh-jain-resume.pdf'.
-       While this is null, the Résumé button opens a printable résumé built from this file. */
-    resume: { file: null },
+    /* To update the résumé, replace this PDF. The web version at #resume is built from this file, so keep the two in step.
+       With file: null, #resume offers printing instead of a download. */
+    resume: { file: 'assets/docs/ansh-jain-resume.pdf' },
 
     experience: [
       {
@@ -62,8 +62,7 @@
           ['Fund portfolio valuations', 'Fair value of PE/VC holdings for regulatory reporting'],
           ['Audit valuation reviews', 'Independent challenge of valuer assumptions']
         ],
-        deliverables: ['Valuation reports for investor and auditor sign-off', 'DCF and multiples models', 'Sensitivity analyses', 'RFP responses and pitch decks'],
-        note: 'Client names are withheld under confidentiality.'
+        deliverables: ['Valuation reports for investor and auditor sign-off', 'DCF and multiples models', 'Sensitivity analyses', 'RFP responses and pitch decks']
       },
       {
         org: 'Agile Capital Services', place: 'Remote', period: 'Jul – Sep 2022',
@@ -82,7 +81,14 @@
       { title: 'President, Entrepreneurship and Incubation Cell', org: 'H.R. College', period: '2023', note: 'Led five departments, organised 10+ sessions with industry leaders and helped the college earn a 4.5-star IIC rating.' }
     ],
     credentials: [
-      { title: 'Financial Modeling (Intermediate)', note: '350-hour programme covering valuation models, forecasting and financial analysis', period: '2021' }
+      { title: 'Financial Modeling (Intermediate)', note: '350-hour programme covering valuation models, forecasting and financial analysis. FinOptions Institute of Financial Services', period: '2021' },
+      { title: 'Advanced Excel', note: '24-hour instructor-led training. FinOptions Institute of Financial Services', period: '2021' }
+    ],
+    awards: [
+      { title: 'General Leadership Award', org: 'Entrepreneurship Cell, H.R. College', period: '2023', note: '30 of 2,000 students' },
+      { title: 'Best Organizer Award', org: 'Investment Club, H.R. College', period: '2023', note: '5 of 120 students' },
+      { title: 'Promising Young Leader Award', org: 'Entrepreneurship Cell, H.R. College', period: '2022', note: '30 of 2,000 students' },
+      { title: 'Best Contingent Leader and overall championship', org: 'Mathematrix, R.A. Poddar College', period: '2022', note: '25 colleges took part' }
     ],
     toolkit: {
       Methods: ['DCF', 'Trading comparables', 'Precedent transactions', 'Purchase price allocation', 'Impairment testing', 'Sensitivity analysis'],

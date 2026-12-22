@@ -4,10 +4,11 @@
   AJ.content = AJ.content || {};
   AJ.content.casebook = [
     {
-      id: 'bank-mergers', title: 'Effects of bank mergers on customers', context: 'Published paper, IJSERM', year: '2024',
+      id: 'bank-mergers', title: 'Effects of bank mergers on customers', context: 'Published paper, IJSREM', year: '2024',
       problem: 'How do bank mergers change the way customers feel about their bank?',
       contribution: 'Surveyed 100+ Mumbai bank customers after mergers and linked merger changes to shifts in customer attitude, using a 21-factor behavioural questionnaire.',
-      areas: ['Banking consolidation', 'Primary research', 'Customer behaviour'], docs: []
+      areas: ['Banking consolidation', 'Primary research', 'Customer behaviour'],
+      docs: [{ title: 'Published paper on the IJSREM website', url: 'https://ijsrem.com/download/effects-of-bank-mergers-on-bank-customers' }]
     },
     {
       id: 'pms-india', title: 'Portfolio management services in India', context: 'Academic project', year: '2025',

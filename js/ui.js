@@ -45,6 +45,7 @@
   function ext(file) { return file.split('.').pop().toLowerCase(); }
   function docs(items) {
     return '<div class="docs">' + map(items, function (d) {
+      if (d.url) return '<div class="docrow"><span class="ext">LINK</span><b>' + esc(d.title) + '</b><a class="btn sm" href="' + esc(d.url) + '" target="_blank" rel="noopener">Open</a></div>';
       var e = ext(d.file);
       return '<div class="docrow"><span class="ext">' + esc(e.toUpperCase()) + '</span><b>' + esc(d.title) + '</b>' +
         (e === 'pdf' ? '<button class="btn sm" data-pdf="' + esc(d.file) + '" data-title="' + esc(d.title) + '">Preview</button>' : '') +
