@@ -1,0 +1,27 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "terminal-portfolio-five-azure.vercel.app"
+        }
+      ],
+      "destination": "https://ansh-jain-terminal.vercel.app/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "terminal-portfolio-anshjain.vercel.app"
+        }
+      ],
+      "destination": "https://ansh-jain-terminal.vercel.app/:path*",
+      "permanent": false
+    }
+  ]
+}
