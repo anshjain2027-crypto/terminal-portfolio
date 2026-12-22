@@ -6,17 +6,22 @@
   function row(href, title, meta, d) { return '<a class="rowlink" href="' + href + '"><b>' + esc(title) + '</b><span class="meta">' + esc(meta) + '</span>' + (d ? '<span class="d">' + esc(d) + '</span>' : '') + '</a>'; }
   function more(href, t) { return '<a href="' + href + '">' + t + '</a>'; }
 
+  function mn(cmd, title) { return cmd + ' · ' + title; }
   S.home = function () {
-    return { html:
-      '<section class="hero"><div class="photo"><img src="' + P.photo.src + '" alt="' + esc(P.photo.alt) + '" width="900" height="1350"></div><div class="body"><p class="name">' + esc(P.name) + '</p><h1>' + map(P.headline, function (h) { return '<span>' + esc(h) + '</span> '; }) + '</h1><p class="intro">' + esc(P.intro) + '</p>' +
-      '<div class="actions"><a class="btn primary" href="#work">Selected Work</a><a class="btn" href="#experience">Experience</a><a class="btn" href="#resume">Résumé</a><a class="btn" href="#contact">Contact</a></div>' +
-      '<dl class="kv">' + map(P.facts, function (k) { return '<dt>' + esc(k[0]) + '</dt><dd>' + esc(k[1]) + '</dd>'; }) + '</dl></div></section>' +
-      '<section class="stats" aria-label="KPMG track record">' + map(P.stats, function (s) { return '<div><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>'; }) + '</section>' +
-      '<div style="margin-top:12px">' + U.panel('Selected Work', '<div class="logorow">' + map(C.work, function (w) { return tile(w, 1); }) + '</div><p class="cap">' + esc(PRIVATE) + '</p>', 'Hover or tap to reveal · ' + more('#work', 'Play by sector')) + '</div>' +
-      '<div class="grid2">' + U.panel('Experience', map(P.experience, function (j) { return row('#experience', j.org, j.period, j.unit || j.roles[0].title); }), more('#experience', 'Full timeline')) +
-      U.panel('Investment Journal', map(C.research.slice(0, 3), function (r) { return row('#research/' + r.id, r.title, r.status, r.summary); }), more('#research', 'All research')) +
-      U.panel('The Casebook', map(C.casebook.slice(0, 3), function (r) { return row('#cases/' + r.id, r.title, r.year, r.context); }), more('#cases', 'All cases')) +
-      U.panel('Deal Game', '<p class="dim" style="margin-bottom:14px">Six short rounds: find a company, buy it, run it and sell it. Can you make 20% a year?</p><a class="btn primary" href="#deals">Play</a>') + '</div>', after: function (root) { board(root); } };
+    return { html: '<div class="home"><section class="panel"><div class="ph"><h2>' + mn('SUM', 'Summary') + '</h2><span class="r">Former KPMG India</span></div><div class="pb"><h1>' + esc(P.headline.join(' ')) + '</h1><p class="intro">' + esc(P.intro) + '</p></div></section>' +
+      '<div class="grid2">' + U.panel(mn('GP', 'Track record'), AJ.charts.bars(P.record), esc(P.record.title)) + U.panel(mn('TL', 'Career chart'), '<div class="tl"></div>', more('#experience', 'Full timeline')) + '</div>' +
+      '<div style="margin-top:4px">' + U.panel(mn('WORK', 'Selected work'), '<div class="logorow">' + map(C.work, function (w) { return tile(w, 1); }) + '</div><p class="cap">' + esc(PRIVATE) + '</p>', 'Hover or tap to reveal · ' + more('#work', 'By sector')) + '</div>' +
+      '<div class="grid2">' + U.panel(mn('RESEARCH', 'Investment journal'), map(C.research.slice(0, 3), function (r) { return row('#research/' + r.id, r.title, r.status, r.summary); }), more('#research', 'All research')) +
+      U.panel(mn('DEALS', 'Run the deal'), '<p style="margin-bottom:6px">Find a company, buy it, run it and sell it. Can you make 20% a year?</p><p class="dim" style="margin-bottom:12px">SOURCE → SCREEN → INVESTIGATE → BID → STRUCTURE → EXIT</p><a class="btn primary" href="#deals">▶ START THE DEAL</a>', 'F6 to play') +
+      U.panel(mn('CASES', 'The casebook'), map(C.casebook.slice(0, 3), function (r) { return row('#cases/' + r.id, r.title, r.year, r.context); }), more('#cases', 'All cases')) +
+      U.panel(mn('EXP', 'Experience'), map(P.experience, function (j) { return row('#experience', j.org, j.period, j.unit || j.roles[0].title); }), more('#experience', 'Full record')) + '</div></div>',
+      after: function (root) { board(root); AJ.charts.timeline(root.querySelector('.tl'), P.timeline); } };
+  };
+  /* The profile docked beside every screen. */
+  AJ.profile = function () {
+    var k = P.contact;
+    return '<div class="ph"><h2>DES · Description</h2><span class="r">AJ &lt;EQUITY&gt;</span></div><div class="pb"><div class="photo"><img src="' + P.photo.src + '" alt="' + esc(P.photo.alt) + '" width="900" height="1350"><span aria-hidden="true">HOVER → FULL COLOUR</span></div><p class="nm">' + esc(P.name.toUpperCase()) + '</p>' +
+      '<dl class="kv">' + map(P.facts, function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }) + '</dl><div class="actions"><a class="btn primary" href="#resume">Résumé</a><a class="btn" href="mailto:' + esc(k.email) + '">Email</a><a class="btn" href="' + esc(k.linkedin) + '" target="_blank" rel="noopener">LinkedIn</a></div></div>';
   };
 
   S.experience = function () {
@@ -33,72 +38,34 @@
   };
   function edu(e) { return '<div class="rowlink"><b>' + esc(e.title) + '</b><span class="meta">' + esc(e.period) + '</span><span class="d">' + esc([e.org, e.note].filter(Boolean).join('. ')) + '</span></div>'; }
 
-  /* ---------- selected work: a sector board where hovering, focusing or tapping a tile reveals the logo ---------- */
-  var shown = {}, sector = '', PRIVATE = 'Other transactions and deals worked on are confidential, therefore not shared.';
+  /* ---------- selected work: a sector board where hovering, focusing or tapping a tile shows the logo until you move away ---------- */
+  var sector = '', PRIVATE = 'Other transactions and deals worked on are confidential, therefore not shared.';
   function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
   function tile(w, tag) {
-    return '<a class="tile' + (shown[w.id] ? ' on' : '') + '" data-tile="' + w.id + '" href="#work/' + w.id + '"><span class="face"><span class="clue">' + (tag ? '<i>' + esc(w.sector) + '</i>' : '') + esc(w.clue) + '</span>' + U.plate(w, w.name) + '</span><span class="kind">' + esc(w.types.join(' · ') || 'Details to follow') + '</span></a>';
+    return '<a class="tile" data-tile="' + w.id + '" href="#work/' + w.id + '"><span class="face"><span class="clue">' + (tag ? '<i>' + esc(w.sector) + '</i>' : '') + esc(w.clue) + '</span>' + U.plate(w, w.name) + '</span><span class="kind">' + esc(w.types.join(' · ') || 'Details to follow') + '</span></a>';
   }
-  function board(root, changed) {
-    var wasOn = true;
-    function reveal(t) { if (!t || shown[t.dataset.tile]) return; shown[t.dataset.tile] = 1; t.classList.add('on'); if (changed) changed(); }
-    root.querySelectorAll('[data-tile]').forEach(function (t) {
-      t.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') reveal(t); });
-      t.addEventListener('pointerdown', function () { wasOn = !!shown[t.dataset.tile]; });
-      t.addEventListener('focus', function () { if (t.matches(':focus-visible')) reveal(t); });
-      /* Touch has no hover: the first tap reveals, the second opens. */
-      t.addEventListener('click', function (e) { if (e.detail && !wasOn) { e.preventDefault(); reveal(t); wasOn = true; } });
-    });
-  }
-  function modes(quiz) { return '<nav class="mtabs" aria-label="Ways to explore"><a href="#work"' + (quiz ? '' : ' aria-current="page"') + '>Reveal by sector</a><a href="#work/quiz"' + (quiz ? ' aria-current="page"' : '') + '>Take the quiz</a></nav>'; }
-  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-
-  /* Five questions: read the assignment, pick the logo. */
-  function quiz() {
-    return { title: 'Selected Work: quiz', html: U.head('Selected Work', 'Match the deal', 'Read the assignment, then pick the company.') + modes(true) + '<div id="quiz"></div><p class="cap">' + esc(PRIVATE) + '</p>',
-      after: function (root) {
-        var box = root.querySelector('#quiz'), qs, n, score, ans;
-        function start() { qs = shuffle(C.work.filter(function (w) { return w.quiz; })).slice(0, 5).map(function (w) { return { w: w, opts: shuffle([w].concat(shuffle(C.work.filter(function (x) { return x !== w; })).slice(0, 3))) }; }); n = score = 0; ans = null; }
-        function draw(focus) {
-          if (n === qs.length) box.innerHTML = '<section class="panel"><div class="ph"><span>Result</span></div><div class="pb"><h2 class="ask" tabindex="-1">' + score + ' of ' + qs.length + ' correct</h2><div class="actions"><button class="btn primary" data-again>Play again</button><a class="btn" href="#work">Reveal by sector</a></div></div></section>';
-          else {
-            var q = qs[n];
-            box.innerHTML = '<section class="panel"><div class="ph"><span>Question ' + (n + 1) + ' of ' + qs.length + '</span><span class="r">' + score + ' correct</span></div><div class="pb"><h2 class="ask" tabindex="-1">' + esc(q.w.quiz) + '</h2><div class="picks four">' + map(q.opts, function (o, i) { return '<button class="logo' + (ans === null ? '' : o === q.w ? ' right' : i === ans ? ' wrong' : ' out') + '" data-o="' + i + '"' + (ans === null ? '' : ' disabled') + '>' + U.plate(o, o.name) + '</button>'; }) + '</div>' +
-              (ans === null ? '' : '<div class="actions after"><p role="status">' + (q.opts[ans] === q.w ? 'Correct.' : 'Not this one. The answer is outlined in green.') + '</p><button class="btn primary" data-next>' + (n + 1 < qs.length ? 'Next' : 'See result') + '</button><a class="btn" href="#work/' + q.w.id + '">About this assignment</a></div>') + '</div></section>';
-          }
-          if (focus) box.querySelector(ans === null ? '.ask' : '[data-next]').focus({ preventScroll: true });
-        }
-        box.addEventListener('click', function (e) {
-          var b = e.target.closest('button'); if (!b) return;
-          if (b.dataset.o) { ans = +b.dataset.o; if (qs[n].opts[ans] === qs[n].w) score++; }
-          else if ('next' in b.dataset) { n++; ans = null; }
-          else start();
-          draw(true);
-        });
-        start(); draw();
-      } };
+  /* Hover is handled in CSS. Touch has no hover: the first tap reveals, a second opens, and tapping elsewhere hides it again. */
+  function board(root) {
+    var touch = false, open = null;
+    function set(t) { if (open) open.classList.remove('on'); open = t; if (t) t.classList.add('on'); }
+    root.onpointerdown = function (e) { touch = e.pointerType !== 'mouse'; if (touch && open && !open.contains(e.target)) set(null); };
+    root.onclick = function (e) { var t = e.target.closest('[data-tile]'); if (t && touch && e.detail && t !== open) { e.preventDefault(); set(t); } };
   }
   S.work = function (id) {
-    if (id === 'quiz') return quiz();
     if (id) return workDetail(id);
     var all = uniq(C.work.map(function (w) { return w.sector; }));
-    return { title: 'Selected Work', html: U.head('Selected Work', 'Guess the company', 'Valuation assignments by sector. Read the clue, then hover or tap to reveal the logo. Open a tile to see the assignment.') + modes() +
-      '<div class="tools"><select id="work-sector" aria-label="Sector"><option value="">All sectors</option>' + map(all, function (s) { return '<option' + (s === sector ? ' selected' : '') + '>' + esc(s) + '</option>'; }) + '</select><button class="btn" id="work-all">Reveal all</button><button class="btn" id="work-reset">Hide all</button><span class="count" id="work-count" role="status"></span></div><div class="board" id="work-board"></div>' +
-      '<p class="notice" style="margin:18px 0 0">' + esc(PRIVATE) + '</p><p class="cap">Logos are trademarks of their owners and are used here only to identify the organisation. They do not imply endorsement.</p>',
+    return { title: 'Selected Work', html: U.head('Selected Work', 'Guess the company', 'Read the clue, then hover or tap to see the logo. Open a tile for the assignment.') +
+      '<div class="tools"><select id="work-sector" aria-label="Sector"><option value="">All sectors</option>' + map(all, function (s) { return '<option' + (s === sector ? ' selected' : '') + '>' + esc(s) + '</option>'; }) + '</select></div><div class="board" id="work-board"></div>' +
+      '<p class="notice" style="margin:4px 0 0">' + esc(PRIVATE) + '</p><p class="cap">Logos are trademarks of their owners and are used here only to identify the organisation. They do not imply endorsement.</p>',
       after: function (root) {
-        var q = function (s) { return root.querySelector(s); };
-        function count() { q('#work-count').textContent = C.work.filter(function (w) { return shown[w.id]; }).length + ' of ' + C.work.length + ' revealed'; }
         function draw() {
-          q('#work-board').innerHTML = map(all.filter(function (s) { return !sector || s === sector; }), function (s) {
+          root.querySelector('#work-board').innerHTML = map(all.filter(function (s) { return !sector || s === sector; }), function (s) {
             var ws = C.work.filter(function (w) { return w.sector === s; });
             return '<section class="sector' + (ws.length > 1 ? ' two' : '') + '"><h2>' + esc(s) + '</h2><div>' + map(ws, function (w) { return tile(w); }) + '</div></section>';
           });
-          board(root, count); count();
         }
-        q('#work-sector').addEventListener('change', function () { sector = this.value; draw(); });
-        q('#work-all').addEventListener('click', function () { C.work.forEach(function (w) { shown[w.id] = 1; }); draw(); });
-        q('#work-reset').addEventListener('click', function () { shown = {}; draw(); });
-        draw();
+        root.querySelector('#work-sector').addEventListener('change', function () { sector = this.value; draw(); });
+        board(root); draw();
       } };
   };
   function dhead(item, name, title, sub, text) { return '<header class="dhead">' + U.plate(item, name) + '<div><h1>' + esc(title) + '</h1><p class="sub">' + esc(sub) + '</p>' + (text ? '<p class="dim">' + esc(text) + '</p>' : '') + '</div></header>'; }
@@ -167,8 +134,8 @@
       '<h2>Skills and certifications</h2>' + map(Object.keys(P.toolkit), function (k) { return '<p><b>' + esc(k) + ':</b> ' + esc(P.toolkit[k].join(', ')) + '</p>'; }) + map(P.credentials, function (e) { return '<p><b>' + esc(e.title) + '</b> (' + esc(e.period) + '): ' + esc(e.note) + '</p>'; }) + '</div></article>' };
   };
   S.help = function () {
-    return { title: 'Available commands', html: U.head('Available commands', null, 'The command line at the bottom of the page is an optional shortcut. Everything is also in the menu.') + '<div class="panel doc"><div class="pb">' +
-      U.table({ text: true, head: ['Command', 'Opens'], rows: AJ.commands.filter(function (c) { return !c.item; }).map(function (c) { return [c.cmd, c.label]; }) }) +
-      '<p class="cap">Type a command and press Enter. You can also type part of a page name, for example BAROSI. Press / to jump to the command line and Esc to leave it.</p></div></div>' };
+    return { title: 'Available commands', html: U.head('Available commands', null, 'Use the function keys, click a button in the key row, or type a command.') + '<div class="panel doc"><div class="pb">' +
+      U.table({ text: true, head: ['Command', 'Key', 'Opens'], rows: AJ.commands.filter(function (c) { return !c.item; }).map(function (c) { return [c.cmd, AJ.keyFor(c.route), c.label]; }) }) +
+      '<p class="cap">Type a command and press Enter. You can also type part of a page name, for example BAROSI. Start typing anywhere to use the command line, and press Esc to leave it. F5, F11 and F12 keep their normal browser use. On a Mac, hold fn with the function keys.</p></div></div>' };
   };
 })(self.AJ);

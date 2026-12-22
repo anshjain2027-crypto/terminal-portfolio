@@ -11,6 +11,7 @@ including search, the homepage and the command line.
 | To change | Edit |
 | --- | --- |
 | Homepage text, experience, education, contact, résumé | `content/profile.js` |
+| Track record chart, career chart, ticker tape | `record`, `timeline` and `ticker` in `content/profile.js` |
 | Selected Work | `content/work.js` |
 | Investment Journal | `content/research.js` |
 | The Casebook | `content/casebook.js` |
@@ -29,7 +30,7 @@ PDFs get a preview and a download button. Other files get a download button. Use
 Use `url` instead of `file` to link to a page elsewhere.
 
 **Selected Work.** Each entry has a `sector`, a `clue` and `types` of work. The board hides the name until the tile is opened,
-so keep the name out of the clue and the `quiz` line.
+so keep the name out of the clue.
 
 **Résumé.** Replace `assets/docs/ansh-jain-resume.pdf`. The web version at `#resume` is built from `content/profile.js`, so update both.
 

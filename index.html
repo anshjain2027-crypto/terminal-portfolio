@@ -10,41 +10,38 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23FFA028'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' text-anchor='middle'%3EAJ%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="css/terminal.css">
 </head>
 <body>
 <a class="skip" href="#main-content" id="skip">Skip to content</a>
 
-<header class="top">
+<header class="top" id="top">
   <div class="bar">
-    <a class="brand" href="#home"><span class="badge">AJ TERMINAL</span><span class="who">Ansh Jain</span></a>
-    <span class="clock num" id="clock" aria-hidden="true"></span>
-    <div class="quick">
-      <a class="btn" href="#contact">Contact</a>
-      <a class="btn primary" href="#resume">Résumé</a>
-      <button class="btn menu" id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
-    </div>
+    <a class="brand" href="#home"><span class="badge">AJ TERMINAL</span><span class="am">ANSH JAIN &lt;EQUITY&gt;</span></a>
+    <span class="dim wide">Valuation · Deal Advisory · Investment Research</span>
+    <span class="right"><span class="dim wide">GURUGRAM</span><span class="num" id="clock" aria-hidden="true"></span></span>
   </div>
-  <nav class="nav" id="nav" aria-label="Main"></nav>
+  <form class="cmdbar" id="cmdform" autocomplete="off">
+    <label class="prompt" for="cmd" aria-label="Command">&gt;</label>
+    <div class="cmdwrap">
+      <input id="cmd" placeholder="Type a command: WORK, EXP, DEALS, HELP… then Enter" spellcheck="false" autocapitalize="characters" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac">
+      <div class="ac" id="ac" role="listbox" aria-label="Matching commands" hidden></div>
+    </div>
+    <button class="go" type="submit">&lt;GO&gt;</button>
+  </form>
+  <nav class="keys" id="nav" aria-label="Main"></nav>
 </header>
 
-<main id="main-content" tabindex="-1">
-  <noscript><p class="wrap">This site needs JavaScript. Email: ansh.jain2027@mastersunion.org · LinkedIn: linkedin.com/in/anshjainn</p></noscript>
-  <div id="screen" class="wrap"></div>
-</main>
+<div class="shell">
+  <aside class="panel" id="des" aria-label="Profile"></aside>
+  <main id="main-content" tabindex="-1">
+    <noscript><p>This site needs JavaScript. Email: ansh.jain2027@mastersunion.org · LinkedIn: linkedin.com/in/anshjainn</p></noscript>
+    <div id="screen"></div>
+  </main>
+</div>
 
-<footer class="foot">
-  <form class="cmdbar" id="cmdform" autocomplete="off">
-    <label class="prompt" for="cmd">AJ&gt;</label>
-    <div class="cmdwrap">
-      <div class="ac" id="ac" role="listbox" aria-label="Matching commands" hidden></div>
-      <input id="cmd" placeholder="Optional: type a command, e.g. WORK or HELP" spellcheck="false" autocapitalize="characters" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac">
-    </div>
-    <button class="btn" type="submit">GO</button>
-  </form>
-  <div class="links" id="footlinks"></div>
-</footer>
+<footer class="ticker" aria-hidden="true"><div class="tr" id="tape"></div></footer>
 
 <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
   <div class="ph"><span id="viewer-title"></span><span class="acts"><a class="btn sm" id="viewer-open" target="_blank" rel="noopener">Open in new tab</a><a class="btn sm" id="viewer-dl" download>Download</a><button class="btn sm" id="viewer-close">Close</button></span></div>
@@ -58,6 +55,7 @@
 <script src="content/research.js"></script>
 <script src="content/casebook.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/charts.js"></script>
 <script src="js/screens.js"></script>
 <script src="js/deal-math.js"></script>
 <script src="js/game.js"></script>

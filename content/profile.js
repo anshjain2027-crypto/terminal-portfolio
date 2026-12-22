@@ -13,12 +13,23 @@
       ['Markets', 'India, UK, US, Middle East'],
       ['Based in', 'Gurugram, India']
     ],
-    stats: [
-      ['100+', 'valuation assignments'],
-      ['10+', 'PE/VC fund portfolios valued'],
-      ['60+', 'audit valuations stress-tested'],
-      ['4', 'client mandates won through RFPs and pitch decks']
-    ],
+    /* Track record chart. Counts only, all from the résumé. */
+    record: { title: 'KPMG 2023–25', max: 100, rows: [['Valuation assignments', 100, '100+'], ['Audit valuations tested', 60, '60+'], ['Delivered on time', 40, '40+'], ['PE/VC funds valued', 10, '10+'], ['Client mandates won', 4, '4'], ['Analysts trained', 3, '3']] },
+
+    /* Career chart. Dates are years, with months as decimals (June 2023 = 2023.42). end: null means present. */
+    timeline: {
+      note: 'Diamonds mark the 2023 award and the 2025 promotion. Study periods are drawn as whole years.',
+      rows: [
+        { name: 'BAF', kind: 'study', start: 2020, end: 2023, when: '2020 – 2023', text: 'Bachelor of Accounting and Finance, H.R. College. CGPA 9.63.' },
+        { name: 'Agile Capital', kind: 'work', start: 2022.5, end: 2022.75, when: 'Jul – Sep 2022', text: 'Marketing and Financial Strategy Intern.' },
+        { name: 'M.Com', kind: 'study', start: 2023, end: 2025, when: '2023 – 2025', text: 'Master of Commerce, H.R. College. CGPA 9.20, top 10 percentile.' },
+        { name: 'KPMG India', kind: 'work', start: 2023.42, end: 2025.83, when: 'Jun 2023 – Oct 2025', text: 'Valuations, CF Deal Advisory. New Debut Award in August 2023, promoted to Senior Analyst in April 2025.', marks: [2023.6, 2025.25] },
+        { name: 'Masters’ Union', kind: 'study', start: 2026, end: null, when: '2026 – Present', text: 'PG Program in Technology and Business Management.' },
+        { name: 'MU Fund', kind: 'work', start: 2026, end: null, when: '2026 – Present', text: 'Core member of the ₹5 Cr student-led investment fund.' }
+      ]
+    },
+
+    ticker: [['VAL', '100+'], ['FUNDS', '10+'], ['FILINGS', '100% ON TIME'], ['AUDIT', '60+'], ['MANDATES', '4'], ['MU FUND', '₹5 CR'], ['PROMOTED', 'APR 2025'], ['M.COM CGPA', '9.20'], ['BAF CGPA', '9.63']],
 
     contact: {
       email: 'ansh.jain2027@mastersunion.org',

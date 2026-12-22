@@ -2,22 +2,24 @@
 (function (AJ) {
   'use strict';
   var U = AJ.ui, C = AJ.content, S = AJ.screens, $ = function (s) { return document.querySelector(s); };
-  var NAV = [['home', 'Overview'], ['experience', 'Experience'], ['work', 'Selected Work'], ['research', 'Investment Journal'], ['cases', 'The Casebook'], ['deals', 'Deal Game'], ['contact', 'Contact']];
+  /* F5, F11 and F12 are left to the browser: refresh, full screen and developer tools. */
+  var NAV = [['F1', 'home', 'OVERVIEW'], ['F2', 'work', 'WORK'], ['F3', 'experience', 'EXPERIENCE'], ['F4', 'research', 'RESEARCH'], ['F6', 'deals', 'DEAL ▶'], ['F7', 'cases', 'CASES'], ['F8', 'resume', 'RÉSUMÉ'], ['F9', 'contact', 'CONTACT'], ['?', 'help', 'HELP']];
+  AJ.keyFor = function (route) { return (NAV.filter(function (n) { return n[1] === route; })[0] || ['–'])[0]; };
   /* Links from earlier versions of the site keep working. */
   var OLD = { port: 'home', career: 'experience', news: 'home', memo: 'deals', ic: 'deals', deal: 'deals', models: 'deals', dcf: 'deals', lbo: 'deals', vc: 'deals' };
 
   function cmd(c, route, label, item) { return { cmd: c, route: route, label: label, item: item }; }
   AJ.commands = [
     cmd('PORT', 'home', 'Overview'), cmd('EXP', 'experience', 'Experience'), cmd('WORK', 'work', 'Selected Work'), cmd('RESEARCH', 'research', 'Investment Journal'), cmd('CASES', 'cases', 'The Casebook'),
-    cmd('DEALS', 'deals', 'Deal Game'), cmd('QUIZ', 'work/quiz', 'Selected Work quiz'), cmd('RESUME', 'resume', 'Résumé'), cmd('CONTACT', 'contact', 'Contact'), cmd('HELP', 'help', 'Available commands')
+    cmd('DEALS', 'deals', 'Deal Game'), cmd('RESUME', 'resume', 'Résumé'), cmd('CONTACT', 'contact', 'Contact'), cmd('HELP', 'help', 'Available commands')
   ].concat(C.research.map(function (r) { return cmd(r.company.toUpperCase(), 'research/' + r.id, 'Investment Journal', 1); }), C.casebook.map(function (r) { return cmd(r.title.toUpperCase(), 'cases/' + r.id, 'The Casebook', 1); }));
   var ALIAS = { HOME: 'home', OVERVIEW: 'home', CAREER: 'experience', EXPERIENCE: 'experience', GAME: 'deals', DEAL: 'deals', JOURNAL: 'research', CASEBOOK: 'cases', CV: 'resume', 'RÉSUMÉ': 'resume', '?': 'help' };
 
   /* ---------- router ---------- */
   var screen = $('#screen'), nav = $('#nav'), pos = {}, key = 0, first = true;
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  nav.innerHTML = U.map(NAV, function (n) { return '<a href="#' + n[0] + '">' + n[1] + '</a>'; });
-  function closeMenu() { nav.classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false'); }
+  nav.innerHTML = U.map(NAV, function (n) { return '<a href="#' + n[1] + '"' + (n[1] === 'deals' ? ' class="play"' : '') + '><i>' + n[0] + '</i>' + n[2] + '</a>'; }) + '<span class="hint">Start typing anywhere · F1 = home</span>';
+  $('#des').innerHTML = AJ.profile();
   function render() {
     var hash = decodeURIComponent(location.hash.slice(1)) || 'home';
     var p = hash.split('/');
@@ -27,7 +29,11 @@
     screen.innerHTML = view.html;
     document.title = (view.title ? view.title + ' | ' : '') + 'Ansh Jain | AJ Terminal';
     nav.querySelectorAll('a').forEach(function (a) { if (a.getAttribute('href') === '#' + p[0]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    closeMenu();
+    document.body.classList.toggle('at-home', p[0] === 'home');
+    var cur = nav.querySelector('[aria-current]'), h = screen.querySelector('.pagehead h1'), n = AJ.keyFor(p[0]);
+    if (cur) nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - 40;
+    if (h && n[0] === 'F') h.dataset.n = n;
+    screen.onpointerdown = screen.onclick = null;
     if (view.after) view.after(screen);
     /* Tag each history entry so Back returns to the previous scroll position and new pages start at the top. */
     var st = history.state;
@@ -38,9 +44,7 @@
   }
   addEventListener('scroll', function () { pos[key] = scrollY; }, { passive: true });
   addEventListener('hashchange', render);
-  $('#menu').addEventListener('click', function () { var o = nav.classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); });
   $('#skip').addEventListener('click', function (e) { e.preventDefault(); $('#main-content').focus(); });
-  nav.addEventListener('click', function (e) { if (e.target.closest('a')) closeMenu(); });
   function go(route) { location.hash = route; }
 
   /* ---------- command line ---------- */
@@ -74,8 +78,13 @@
     input.value = ''; closeAC(); U.toast('Unknown command: ' + q + '. Type HELP for the list.');
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || $('#viewer').open) return;
-    e.preventDefault(); input.focus();
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey && /^F\d/.test(e.key) || $('#viewer').open) return;
+    var fk = NAV.filter(function (n) { return n[0] === e.key && e.key !== '?'; })[0];
+    if (fk) { e.preventDefault(); return open(fk[1]); }
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range') return;
+    if (e.key === '?') { e.preventDefault(); return open('help'); }
+    if (e.key === '/') { e.preventDefault(); input.focus(); }
+    else if (/^[a-z]$/i.test(e.key)) input.focus({ preventScroll: true });   /* the letter lands in the command line */
   });
 
   /* ---------- small actions ---------- */
@@ -87,19 +96,19 @@
     }
     if (e.target.closest('[data-print]')) print();
   });
-  var k = C.profile.contact;
-  $('#footlinks').innerHTML = '<a href="mailto:' + U.esc(k.email) + '">' + U.esc(k.email) + '</a><a href="' + U.esc(k.linkedin) + '" target="_blank" rel="noopener">LinkedIn</a><a href="#resume">Résumé</a>';
+  var tape = U.map(C.profile.ticker, function (t) { return '<span>AJ ' + U.esc(t[0]) + ' <b>' + U.esc(t[1]) + '</b></span>'; });
+  $('#tape').innerHTML = tape + tape + tape + tape;
 
-  /* India time, to the minute. */
-  function tick() { $('#clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) + ' IST'; }
-  tick(); setInterval(tick, 15000);
+  /* India time. */
+  function tick() { $('#clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()).replace(',', '').toUpperCase() + ' IST'; }
+  tick(); setInterval(tick, 1000);
 
   /* Short start-up screen, once per visit. */
   var seen = true; try { seen = sessionStorage.getItem('aj-boot'); sessionStorage.setItem('aj-boot', '1'); } catch (e) { /* storage blocked: skip it */ }
   if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    var boot = $('#boot'); boot.innerHTML = '<p>AJ TERMINAL</p><p>Valuation · Financial Analysis · Investment Research</p><p>Ready</p>'; boot.hidden = false;
+    var boot = $('#boot'); boot.innerHTML = U.map(['AJ TERMINAL', 'LOADING VALUATION HISTORY ........ <b>100+ OK</b>', 'LOADING FUND COVERAGE ............ <b>10+ OK</b>', 'LOADING AUDIT REVIEWS ............ <b>60+ OK</b>', 'CONNECTING · GURUGRAM ............ <b>OK</b>'], function (l, i) { return '<p style="--i:' + i + '">' + l + '</p>'; }); boot.hidden = false;
     var end = function () { boot.hidden = true; document.removeEventListener('keydown', end, true); };
-    boot.addEventListener('click', end); document.addEventListener('keydown', end, true); setTimeout(end, 950);
+    boot.addEventListener('click', end); document.addEventListener('keydown', end, true); setTimeout(end, 1200);
   }
   render();
 })(self.AJ);
