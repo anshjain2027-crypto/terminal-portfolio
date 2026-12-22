@@ -2,18 +2,16 @@
 (function (AJ) {
   'use strict';
   var U = AJ.ui, C = AJ.content, S = AJ.screens, $ = function (s) { return document.querySelector(s); };
-  var NAV = [['home', 'Overview'], ['experience', 'Experience'], ['work', 'Selected Work'], ['research', 'Investment Journal'], ['cases', 'The Casebook'], ['models', 'Financial Models'], ['ic', 'IC Memo'], ['deals', 'Deal Simulator'], ['contact', 'Contact']];
-  /* Old links from the first version of the site keep working. */
-  var OLD = { port: 'home', career: 'experience', memo: 'ic', deal: 'deals', dcf: 'models/dcf', lbo: 'models/lbo', vc: 'models/vc', news: 'home' };
+  var NAV = [['home', 'Overview'], ['experience', 'Experience'], ['work', 'Selected Work'], ['research', 'Investment Journal'], ['cases', 'The Casebook'], ['deals', 'Deal Game'], ['contact', 'Contact']];
+  /* Links from earlier versions of the site keep working. */
+  var OLD = { port: 'home', career: 'experience', news: 'home', memo: 'deals', ic: 'deals', deal: 'deals', models: 'deals', dcf: 'deals', lbo: 'deals', vc: 'deals' };
 
   function cmd(c, route, label, item) { return { cmd: c, route: route, label: label, item: item }; }
   AJ.commands = [
     cmd('PORT', 'home', 'Overview'), cmd('EXP', 'experience', 'Experience'), cmd('WORK', 'work', 'Selected Work'), cmd('RESEARCH', 'research', 'Investment Journal'), cmd('CASES', 'cases', 'The Casebook'),
-    cmd('MODELS', 'models', 'Financial Models')
-  ].concat(AJ.modelList.map(function (m) { return cmd(m.cmd, 'models/' + m.id, 'Model: ' + m.title); }), [
-    cmd('IC', 'ic', 'Investment Committee Memo'), cmd('DEALS', 'deals', 'Deal Simulator'), cmd('RESUME', 'resume', 'Résumé'), cmd('CONTACT', 'contact', 'Contact'), cmd('HELP', 'help', 'Available commands')
-  ], C.research.map(function (r) { return cmd(r.company.toUpperCase(), 'research/' + r.id, 'Investment Journal', 1); }), C.casebook.map(function (r) { return cmd(r.title.toUpperCase(), 'cases/' + r.id, 'The Casebook', 1); }));
-  var ALIAS = { HOME: 'home', OVERVIEW: 'home', CAREER: 'experience', EXPERIENCE: 'experience', MEMO: 'ic', DEAL: 'deals', JOURNAL: 'research', CASEBOOK: 'cases', CV: 'resume', 'RÉSUMÉ': 'resume', '?': 'help' };
+    cmd('DEALS', 'deals', 'Deal Game'), cmd('QUIZ', 'work/quiz', 'Selected Work quiz'), cmd('RESUME', 'resume', 'Résumé'), cmd('CONTACT', 'contact', 'Contact'), cmd('HELP', 'help', 'Available commands')
+  ].concat(C.research.map(function (r) { return cmd(r.company.toUpperCase(), 'research/' + r.id, 'Investment Journal', 1); }), C.casebook.map(function (r) { return cmd(r.title.toUpperCase(), 'cases/' + r.id, 'The Casebook', 1); }));
+  var ALIAS = { HOME: 'home', OVERVIEW: 'home', CAREER: 'experience', EXPERIENCE: 'experience', GAME: 'deals', DEAL: 'deals', JOURNAL: 'research', CASEBOOK: 'cases', CV: 'resume', 'RÉSUMÉ': 'resume', '?': 'help' };
 
   /* ---------- router ---------- */
   var screen = $('#screen'), nav = $('#nav'), pos = {}, key = 0, first = true;
@@ -22,8 +20,9 @@
   function closeMenu() { nav.classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false'); }
   function render() {
     var hash = decodeURIComponent(location.hash.slice(1)) || 'home';
-    if (Object.prototype.hasOwnProperty.call(OLD, hash)) { history.replaceState(history.state, '', '#' + OLD[hash]); hash = OLD[hash]; }
-    var p = hash.split('/'), has = Object.prototype.hasOwnProperty.call(S, p[0]), view = has ? S[p[0]](p[1]) : null;
+    var p = hash.split('/');
+    if (Object.prototype.hasOwnProperty.call(OLD, p[0])) { p = [OLD[p[0]]]; history.replaceState(history.state, '', '#' + p[0]); }
+    var has = Object.prototype.hasOwnProperty.call(S, p[0]), view = has ? S[p[0]](p[1]) : null;
     if (!view) { p = ['']; view = { title: 'Not found', html: U.head('Page not found', null, 'That link does not match anything on this site.') + '<a class="btn primary" href="#home">Go to overview</a>' }; }
     screen.innerHTML = view.html;
     document.title = (view.title ? view.title + ' | ' : '') + 'Ansh Jain | AJ Terminal';

@@ -24,7 +24,7 @@
       status: 'In preparation',         // 'In preparation' or 'Published'
       summary: 'Barosi sells milk and other farm-fresh food directly to households, including by subscription in Gurugram.',
       sections: {},
-      docs: []                          // e.g. [{ title: 'Investment thesis', file: 'assets/docs/barosi-thesis.pdf' }, { title: 'Financial model', file: 'assets/docs/barosi-model.xlsx' }]
+      docs: []                          // e.g. [{ title: 'Investment thesis', file: 'assets/docs/barosi-thesis.pdf' }]
     }
   ];
 })(self.AJ = self.AJ || {});

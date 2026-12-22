@@ -12,11 +12,11 @@
       '<div class="actions"><a class="btn primary" href="#work">Selected Work</a><a class="btn" href="#experience">Experience</a><a class="btn" href="#resume">Résumé</a><a class="btn" href="#contact">Contact</a></div>' +
       '<dl class="kv">' + map(P.facts, function (k) { return '<dt>' + esc(k[0]) + '</dt><dd>' + esc(k[1]) + '</dd>'; }) + '</dl></div></section>' +
       '<section class="stats" aria-label="KPMG track record">' + map(P.stats, function (s) { return '<div><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>'; }) + '</section>' +
-      '<div style="margin-top:12px">' + U.panel('Selected Work', '<div class="logorow">' + map(C.work, function (w) { return tile(w, 1); }) + '</div>', 'Hover or tap to reveal · ' + more('#work', 'Play by sector')) + '</div>' +
+      '<div style="margin-top:12px">' + U.panel('Selected Work', '<div class="logorow">' + map(C.work, function (w) { return tile(w, 1); }) + '</div><p class="cap">' + esc(PRIVATE) + '</p>', 'Hover or tap to reveal · ' + more('#work', 'Play by sector')) + '</div>' +
       '<div class="grid2">' + U.panel('Experience', map(P.experience, function (j) { return row('#experience', j.org, j.period, j.unit || j.roles[0].title); }), more('#experience', 'Full timeline')) +
       U.panel('Investment Journal', map(C.research.slice(0, 3), function (r) { return row('#research/' + r.id, r.title, r.status, r.summary); }), more('#research', 'All research')) +
-      U.panel('Financial Models', row('#models/dcf', 'DCF', 'Interactive', 'Projections, WACC build-up, terminal value and sensitivities') + row('#models/lbo', 'LBO', 'Interactive', 'Sources and uses, debt schedule, cash sweep, IRR and MOIC') + row('#models/comps', 'Comparables and precedents', 'Interactive', 'Multiples, quartiles and implied value'), more('#models', 'All six models')) +
-      U.panel('The Casebook', map(C.casebook.slice(0, 3), function (r) { return row('#cases/' + r.id, r.title, r.year, r.context); }), more('#cases', 'All cases')) + '</div>', after: function (root) { board(root); } };
+      U.panel('The Casebook', map(C.casebook.slice(0, 3), function (r) { return row('#cases/' + r.id, r.title, r.year, r.context); }), more('#cases', 'All cases')) +
+      U.panel('Deal Game', '<p class="dim" style="margin-bottom:14px">Six short rounds: find a company, buy it, run it and sell it. Can you make 20% a year?</p><a class="btn primary" href="#deals">Play</a>') + '</div>', after: function (root) { board(root); } };
   };
 
   S.experience = function () {
@@ -34,7 +34,7 @@
   function edu(e) { return '<div class="rowlink"><b>' + esc(e.title) + '</b><span class="meta">' + esc(e.period) + '</span><span class="d">' + esc([e.org, e.note].filter(Boolean).join('. ')) + '</span></div>'; }
 
   /* ---------- selected work: a sector board where hovering, focusing or tapping a tile reveals the logo ---------- */
-  var shown = {}, sector = '';
+  var shown = {}, sector = '', PRIVATE = 'Other transactions and deals worked on are confidential, therefore not shared.';
   function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
   function tile(w, tag) {
     return '<a class="tile' + (shown[w.id] ? ' on' : '') + '" data-tile="' + w.id + '" href="#work/' + w.id + '"><span class="face"><span class="clue">' + (tag ? '<i>' + esc(w.sector) + '</i>' : '') + esc(w.clue) + '</span>' + U.plate(w, w.name) + '</span><span class="kind">' + esc(w.types.join(' · ') || 'Details to follow') + '</span></a>';
@@ -50,12 +50,41 @@
       t.addEventListener('click', function (e) { if (e.detail && !wasOn) { e.preventDefault(); reveal(t); wasOn = true; } });
     });
   }
+  function modes(quiz) { return '<nav class="mtabs" aria-label="Ways to explore"><a href="#work"' + (quiz ? '' : ' aria-current="page"') + '>Reveal by sector</a><a href="#work/quiz"' + (quiz ? ' aria-current="page"' : '') + '>Take the quiz</a></nav>'; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  /* Five questions: read the assignment, pick the logo. */
+  function quiz() {
+    return { title: 'Selected Work: quiz', html: U.head('Selected Work', 'Match the deal', 'Read the assignment, then pick the company.') + modes(true) + '<div id="quiz"></div><p class="cap">' + esc(PRIVATE) + '</p>',
+      after: function (root) {
+        var box = root.querySelector('#quiz'), qs, n, score, ans;
+        function start() { qs = shuffle(C.work.filter(function (w) { return w.quiz; })).slice(0, 5).map(function (w) { return { w: w, opts: shuffle([w].concat(shuffle(C.work.filter(function (x) { return x !== w; })).slice(0, 3))) }; }); n = score = 0; ans = null; }
+        function draw(focus) {
+          if (n === qs.length) box.innerHTML = '<section class="panel"><div class="ph"><span>Result</span></div><div class="pb"><h2 class="ask" tabindex="-1">' + score + ' of ' + qs.length + ' correct</h2><div class="actions"><button class="btn primary" data-again>Play again</button><a class="btn" href="#work">Reveal by sector</a></div></div></section>';
+          else {
+            var q = qs[n];
+            box.innerHTML = '<section class="panel"><div class="ph"><span>Question ' + (n + 1) + ' of ' + qs.length + '</span><span class="r">' + score + ' correct</span></div><div class="pb"><h2 class="ask" tabindex="-1">' + esc(q.w.quiz) + '</h2><div class="picks four">' + map(q.opts, function (o, i) { return '<button class="logo' + (ans === null ? '' : o === q.w ? ' right' : i === ans ? ' wrong' : ' out') + '" data-o="' + i + '"' + (ans === null ? '' : ' disabled') + '>' + U.plate(o, o.name) + '</button>'; }) + '</div>' +
+              (ans === null ? '' : '<div class="actions after"><p role="status">' + (q.opts[ans] === q.w ? 'Correct.' : 'Not this one. The answer is outlined in green.') + '</p><button class="btn primary" data-next>' + (n + 1 < qs.length ? 'Next' : 'See result') + '</button><a class="btn" href="#work/' + q.w.id + '">About this assignment</a></div>') + '</div></section>';
+          }
+          if (focus) box.querySelector(ans === null ? '.ask' : '[data-next]').focus({ preventScroll: true });
+        }
+        box.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.o) { ans = +b.dataset.o; if (qs[n].opts[ans] === qs[n].w) score++; }
+          else if ('next' in b.dataset) { n++; ans = null; }
+          else start();
+          draw(true);
+        });
+        start(); draw();
+      } };
+  }
   S.work = function (id) {
+    if (id === 'quiz') return quiz();
     if (id) return workDetail(id);
     var all = uniq(C.work.map(function (w) { return w.sector; }));
-    return { title: 'Selected Work', html: U.head('Selected Work', 'Guess the company', 'Valuation assignments by sector. Read the clue, then hover or tap to reveal the logo. Open a tile to see the assignment.') +
+    return { title: 'Selected Work', html: U.head('Selected Work', 'Guess the company', 'Valuation assignments by sector. Read the clue, then hover or tap to reveal the logo. Open a tile to see the assignment.') + modes() +
       '<div class="tools"><select id="work-sector" aria-label="Sector"><option value="">All sectors</option>' + map(all, function (s) { return '<option' + (s === sector ? ' selected' : '') + '>' + esc(s) + '</option>'; }) + '</select><button class="btn" id="work-all">Reveal all</button><button class="btn" id="work-reset">Hide all</button><span class="count" id="work-count" role="status"></span></div><div class="board" id="work-board"></div>' +
-      '<p class="cap" style="margin-top:18px">Logos are trademarks of their owners and are used here only to identify the organisation. They do not imply endorsement.</p>',
+      '<p class="notice" style="margin:18px 0 0">' + esc(PRIVATE) + '</p><p class="cap">Logos are trademarks of their owners and are used here only to identify the organisation. They do not imply endorsement.</p>',
       after: function (root) {
         var q = function (s) { return root.querySelector(s); };
         function count() { q('#work-count').textContent = C.work.filter(function (w) { return shown[w.id]; }).length + ' of ' + C.work.length + ' revealed'; }
@@ -115,24 +144,13 @@
       return '<a class="card" href="#cases/' + c.id + '"><div class="in"><p class="cat">' + esc(c.context + ' · ' + c.year) + '</p><h2>' + esc(c.title) + '</h2><p>' + esc(c.problem) + '</p>' + U.tags(c.areas) + '<span class="end">' + (c.docs.length ? 'View case and documents' : 'View case') + '</span></div></a>'; }) + '</div>' };
   };
 
-  /* ---------- investment committee memo ---------- */
-  S.ic = function (id) {
-    var m = id ? find(C.memos, id) : C.memos[0]; if (!m) return null;
-    var c = AJ.buildCase();
-    return { title: 'Investment Committee Memo', html: U.head('Investment Committee Memo', m.illustrative ? 'Illustrative example · ' + m.company : m.company) +
-      (C.memos.length > 1 ? '<nav class="mtabs" aria-label="Memos">' + map(C.memos, function (x) { return '<a href="#ic/' + x.id + '"' + (x === m ? ' aria-current="page"' : '') + '>' + esc(x.company) + '</a>'; }) + '</nav>' : '') +
-      (m.notice ? '<p class="notice">' + esc(m.notice) + '</p>' : '') + '<div class="panel doc"><div class="ph"><h2>MEMO</h2><span class="r">' + (m.illustrative ? 'Hypothetical company' : '') + '</span></div><div class="pb"><dl class="kv" style="padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--amber)"><dt>Subject</dt><dd>' + esc(m.subject) + '</dd><dt>Prepared by</dt><dd>' + esc(P.name) + '</dd><dt>Basis</dt><dd>' + esc(m.basis) + '</dd></dl>' + secs(m.sections(c, U.f)) + '</div></div>' +
-      (m.illustrative ? '<p class="cap">Figures come from the live <a href="#models">Financial Models</a> at their default inputs.</p>' : ''),
-      after: function (root) { U.drawField(root, c); } };
-  };
-
   /* ---------- contact, résumé, help ---------- */
   function contactRows() {
     var k = P.contact;
     return [['Email', k.email, 'mailto:' + k.email, 1], ['Phone', k.phone, 'tel:' + k.phone.replace(/\s/g, ''), 1], ['LinkedIn', k.linkedin.replace(/^https:\/\/www\./, ''), k.linkedin, 0]];
   }
   S.contact = function () {
-    return { title: 'Contact', html: U.head('Contact', null, 'Happy to walk through any project, model or piece of research on this site.') + '<div class="panel contact doc"><div class="pb">' +
+    return { title: 'Contact', html: U.head('Contact', null, 'Happy to walk through any project or piece of research on this site.') + '<div class="panel contact doc"><div class="pb">' +
       map(contactRows(), function (r) { return '<div class="row"><span class="k">' + r[0] + '</span><a class="v" href="' + esc(r[2]) + '"' + (r[3] ? '' : ' target="_blank" rel="noopener"') + '>' + esc(r[1]) + '</a>' + (r[3] ? '<button class="btn sm" data-copy="' + esc(r[1]) + '">Copy</button>' : '<a class="btn sm" href="' + esc(r[2]) + '" target="_blank" rel="noopener">Open</a>') + '</div>'; }) +
       '<div class="row"><span class="k">Résumé</span><span class="v">' + (P.resume.file ? 'PDF' : 'View, print or save as PDF') + '</span><a class="btn sm primary" href="#resume">View</a></div><div class="row"><span class="k">Location</span><span class="v">' + esc(P.contact.location) + '</span></div></div></div>' };
   };
