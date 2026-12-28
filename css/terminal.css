@@ -210,6 +210,13 @@ button{cursor:pointer}
 .docrow b{font-weight:500;margin-right:auto}
 .docrow .ext{font:600 11px var(--mono);background:#262930;padding:2px 6px}
 
+/* deck */
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:#1A1A1A}
+.track::-webkit-scrollbar{display:none}
+.track>div{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:12px}
+.track img{display:block;width:100%;max-width:900px;height:auto;margin:0 auto;background:#fff}
+.turn{display:flex;justify-content:center;gap:8px;padding:10px}
+
 /* tables */
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
