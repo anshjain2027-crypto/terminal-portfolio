@@ -86,15 +86,31 @@
 
   /* ---------- investment journal ---------- */
   var RLEAD = 'Independent Investment Research. My own work, written for learning and discussion. It is not institutional research, is not issued on behalf of any employer, and is not investment advice.';
+  /* A deck is a row of page images: swipe, use the buttons, or press the arrow keys. */
+  function deck(r) {
+    return '<section class="panel deck"><div class="ph"><h2>Deck</h2><span class="r" role="status"></span></div><div class="track" tabindex="0" role="region" aria-label="' + esc(r.title) + ', pages">' +
+      map(r.deck, function (src, i) { return '<div><img src="' + esc(src) + '" alt="' + esc(r.title) + ', page ' + (i + 1) + '. The full text is in the PDF below." width="1600" height="2263"' + (i ? ' loading="lazy"' : '') + '></div>'; }) +
+      '</div><div class="turn"><button class="btn" data-turn="-1">← Previous</button><button class="btn" data-turn="1">Next →</button></div></section>';
+  }
+  function flip(root) {
+    var box = root.querySelector('.deck'), track = box.querySelector('.track'), n = track.children.length, at = 0;
+    function mark() { at = Math.round(track.scrollLeft / track.clientWidth); box.querySelector('.r').textContent = 'Page ' + (at + 1) + ' of ' + n; box.querySelectorAll('[data-turn]').forEach(function (b) { b.disabled = b.dataset.turn < 0 ? at === 0 : at === n - 1; }); }
+    function turn(d) { var to = Math.max(0, Math.min(n - 1, at + d)); if (to === at) return; track.scrollLeft = to * track.clientWidth; mark(); if (box.getBoundingClientRect().top < 0) box.scrollIntoView(); }
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-turn]'); if (b) turn(+b.dataset.turn); });
+    track.addEventListener('keydown', function (e) { var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); turn(d); } });
+    track.addEventListener('scroll', mark, { passive: true });
+    mark();
+  }
   S.research = function (id) {
     if (id) {
       var r = find(C.research, id); if (!r) return null;
-      var done = filled(r.sections), missing = C.researchSections.filter(function (s) { return !(r.sections[s[0]] || []).length; });
+      var done = filled(r.sections), missing = r.status === 'Published' ? [] : C.researchSections.filter(function (s) { return !(r.sections[s[0]] || []).length; });
       return { title: r.title, html: '<a class="back" href="#research">← Investment Journal</a>' + dhead(r, r.company, r.title, [r.industry, r.date, r.status].filter(Boolean).join(' · '), r.summary) + '<p class="notice">' + esc(RLEAD) + '</p><div class="doc">' +
+        (r.points ? U.panel('Key points', U.list(r.points)) : '') + (r.deck ? deck(r) : '') +
         (done.length ? '<div class="panel"><div class="pb">' + secs(done) + '</div></div>' : '') + (r.docs.length ? U.panel('Documents', U.docs(r.docs)) : '') +
-        (missing.length ? U.panel(done.length ? 'Still to be published' : 'What the thesis covers', '<p class="pending" style="margin-bottom:10px">' + (done.length ? 'These sections are being finalised.' : 'This thesis is being prepared for publication. It will cover:') + '</p>' + U.list(missing.map(function (s) { return s[1]; }))) : '') + '</div>' };
+        (missing.length ? U.panel(done.length ? 'Still to be published' : 'What the thesis covers', '<p class="pending" style="margin-bottom:10px">' + (done.length ? 'These sections are being finalised.' : 'This thesis is being prepared for publication. It will cover:') + '</p>' + U.list(missing.map(function (s) { return s[1]; }))) : '') + '</div>', after: r.deck ? flip : null };
     }
-    var list = C.research.slice().sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); });
+    var list = C.research.slice().sort(function (a, b) { return (b.status === 'Published') - (a.status === 'Published'); });
     return { title: 'Investment Journal', html: U.head('Investment Journal', 'Research · Valuation · Investment Thesis') + '<p class="notice">' + esc(RLEAD) + '</p><div class="cards">' + map(list, function (r) {
       return '<a class="card" href="#research/' + r.id + '">' + U.plate(r, r.company) + '<div class="in"><p class="cat">' + (r.featured ? 'Featured · ' : '') + esc(r.industry) + '</p><h2>' + esc(r.title) + '</h2><p>' + esc(r.summary) + '</p><span class="end">' + esc([r.date, r.status].filter(Boolean).join(' · ')) + '</span></div></a>'; }) + '</div>' };
   };
