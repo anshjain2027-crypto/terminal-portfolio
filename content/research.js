@@ -4,7 +4,7 @@
      { list: ['Point one', 'Point two'] }
      { table: { head: ['₹ Cr', 'FY24', 'FY25'], rows: [['Revenue', '10', '14']], note: 'Source: ...' } }
    While status is 'In preparation', sections left out are listed on the page as still to come.
-   Optional: `points` is a short list of takeaways, and `deck` is a list of page images shown as a flip-through deck.
+   Optional: `points` is a short list of takeaways, and `deck` shows page images (page-1.webp, page-2.webp ...) as a flip-through deck.
    Keep each thesis in its own folder, e.g. assets/docs/suk-m/ */
 (function (AJ) {
   AJ.content = AJ.content || {};
@@ -20,6 +20,21 @@
   ];
   AJ.content.research = [
     {
+      id: 'barosi', company: 'Barosi', industry: 'Consumer: farm-fresh food and dairy', logo: 'assets/logos/barosi.png',
+      title: 'Barosi: investment thesis', featured: true, date: 'December 2026', status: 'Published',
+      summary: 'Barosi sells premium ghee, milk and other farm-fresh food. This thesis covers the business, its market, a five-year forecast and three valuation methods.',
+      points: [
+        'Fair value: enterprise value of INR 1,856 to 1,979 Mn, or 3.3 to 3.5 times FY26 revenue. This is where the private deals and DCF ranges overlap.',
+        'Growth: revenue rose from INR 46.9 Mn in FY22 to INR 560.9 Mn in FY26, with only a small angel round.',
+        'Main concern: EBITDA margin fell to 2.9% in FY26, from 5.4% in FY25.',
+        'Dependence: Blinkit, Instamart and Zepto bring about half of sales.',
+        'What to watch: the FY27 accounts. The value holds if revenue reaches about INR 1,122 Mn with an EBITDA margin near 7%.'
+      ],
+      sections: {},
+      deck: { path: 'assets/docs/barosi/page-', pages: 26, width: 1800, height: 1012 },
+      docs: [{ title: 'Barosi investment thesis', file: 'assets/docs/barosi/barosi-investment-thesis.pdf' }]
+    },
+    {
       id: 'suk-m', company: 'SUK-M', industry: 'Nuclear / deep tech', logo: null,
       title: 'SUK-M: A Nuclear Reactor on a Truck', date: '23 December 2026', status: 'Published',
       summary: 'SUK-M is an Indian startup designing a nuclear reactor small enough to move by road or rail. So far it is a computer simulation.',
@@ -31,17 +46,8 @@
         'My view: the long-term opportunity is compelling, but the technology, approvals, economics and customers are still unproven.'
       ],
       sections: {},
-      deck: ['assets/docs/suk-m/page-1.webp', 'assets/docs/suk-m/page-2.webp', 'assets/docs/suk-m/page-3.webp'],
+      deck: { path: 'assets/docs/suk-m/page-', pages: 3, width: 1600, height: 2263 },
       docs: [{ title: 'SUK-M: A Nuclear Reactor on a Truck', file: 'assets/docs/suk-m/suk-m-nuclear-reactor-on-a-truck.pdf' }]
-    },
-    {
-      id: 'barosi', company: 'Barosi', industry: 'Consumer: farm-fresh food and dairy', logo: 'assets/logos/barosi.png',
-      title: 'Barosi: investment thesis', featured: true,
-      date: null,                       // e.g. 'December 2026'
-      status: 'In preparation',         // 'In preparation' or 'Published'
-      summary: 'Barosi sells milk and other farm-fresh food directly to households, including by subscription in Gurugram.',
-      sections: {},
-      docs: []                          // e.g. [{ title: 'Investment thesis', file: 'assets/docs/barosi-thesis.pdf' }]
     }
   ];
 })(self.AJ = self.AJ || {});

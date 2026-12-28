@@ -27,8 +27,8 @@ docs: [
 
 PDFs get a preview and a download button. Other files get a download button. Use lowercase file names without spaces.
 
-**Research decks.** Keep each thesis in its own folder, such as `assets/docs/suk-m/`. List page images under `deck` to show them as a
-flip-through deck, and the PDF under `docs`.
+**Research decks.** Keep each thesis in its own folder, such as `assets/docs/suk-m/`. Name page images `page-1.webp`, `page-2.webp` and so on,
+and describe them under `deck` to show a flip-through deck, and the PDF under `docs`.
 
 Use `url` instead of `file` to link to a page elsewhere.
 

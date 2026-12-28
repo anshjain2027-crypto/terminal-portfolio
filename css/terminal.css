@@ -215,6 +215,8 @@ button{cursor:pointer}
 .track::-webkit-scrollbar{display:none}
 .track>div{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:12px}
 .track img{display:block;width:100%;max-width:900px;height:auto;margin:0 auto;background:#fff}
+.wide-page .track>div{padding:0}
+.wide-page .track img{max-width:none}
 .turn{display:flex;justify-content:center;gap:8px;padding:10px}
 
 /* tables */
