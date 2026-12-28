@@ -48,6 +48,21 @@
       sections: {},
       deck: { path: 'assets/docs/suk-m/page-', pages: 3, width: 1600, height: 2263 },
       docs: [{ title: 'SUK-M: A Nuclear Reactor on a Truck', file: 'assets/docs/suk-m/suk-m-nuclear-reactor-on-a-truck.pdf' }]
+    },
+    {
+      id: 'india-metals', company: 'India Metals', industry: 'Sector research: metals and mining', logo: null,
+      title: 'India Metals & Non-Metals: Sector Report', date: '3 October 2026', status: 'Published',
+      summary: 'A two-page view of India’s steel, non-ferrous metals and mining sector: market size, growth, the Nifty Metal index, leading producers and products.',
+      points: [
+        'Scale: India is the world’s second-largest crude steel producer, with 164.9 MT in 2025.',
+        'Growth: steel consumption grew 11.5% a year from FY21 to FY26.',
+        'What drives it: iron ore growth came from higher volumes, while non-ferrous growth came from higher prices.',
+        'Market: Nifty Metal rose 23.48% in one year to 1 October 2026, but sat 10.6% below its 52-week high.',
+        'Structure: seven large producers made 57% of crude steel in April to December FY26. Tata Steel, Hindalco and JSW Steel make up 46.1% of the index.'
+      ],
+      sections: {},
+      deck: { path: 'assets/docs/india-metals/page-', pages: 2, width: 1600, height: 2263 },
+      docs: [{ title: 'India Metals & Non-Metals: Sector Report', file: 'assets/docs/india-metals/india-metals-sector-report.pdf' }]
     }
   ];
 })(self.AJ = self.AJ || {});
